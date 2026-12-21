@@ -8,6 +8,7 @@ from pathlib import Path
 from .types import Capture
 
 WORK = ".kdenlive_autocut"
+OLD_WORK = ".homelab_edit"  # the name before the skill was renamed; folders edited then keep it
 CONVERTED = "-30fps"
 EXTENSIONS = {".mp4", ".mkv"}
 # OBS: 2026-12-12 13-06-27   SimpleScreenRecorder: 2026-06-20_15.39.08
@@ -72,7 +73,8 @@ def skipped_files(folder):
 
 
 def work_dir(folder) -> Path:
-    d = Path(folder).absolute() / WORK
+    old = Path(folder).absolute() / OLD_WORK
+    d = old if old.is_dir() else Path(folder).absolute() / WORK
     d.mkdir(exist_ok=True)
     return d
 

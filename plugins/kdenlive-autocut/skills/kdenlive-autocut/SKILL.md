@@ -6,7 +6,8 @@ description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorde
 # Kdenlive autocut
 
 Turns a folder of captures into `<folder>/<folder name>-edit.kdenlive`, ready for the user to review in Kdenlive.
-Original recordings are only read. The converted videos and cleaned voice go in `<folder>/.kdenlive_autocut/`, and **the
+Original recordings are only read. The converted videos and cleaned voice go in `<folder>/.kdenlive_autocut/` (or `.homelab_edit/`, in folders
+edited under the skill's old name), and **the
 project plays them from there**: never delete or move that folder while the user still needs the project.
 
 The command is `kdenlive-autocut` in this skill's base directory (the folder this file is in). Below it is written

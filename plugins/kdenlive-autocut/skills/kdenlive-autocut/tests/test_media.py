@@ -73,3 +73,14 @@ def test_is_fresh(tmp_path):
     assert is_fresh(out, src)
     os.utime(src, (3e9, 3e9))
     assert not is_fresh(out, src)
+
+
+def test_a_folder_edited_before_the_rename_keeps_its_work_folder(tmp_path):
+    old = tmp_path / ".homelab_edit"
+    old.mkdir()
+    assert work_dir(tmp_path) == old
+    assert not (tmp_path / ".kdenlive_autocut").exists()
+
+
+def test_a_new_folder_gets_the_new_work_folder(tmp_path):
+    assert work_dir(tmp_path) == tmp_path / ".kdenlive_autocut"
