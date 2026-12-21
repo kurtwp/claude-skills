@@ -1,0 +1,13 @@
+{
+  "name": "homelab-edit",
+  "version": "1.0.0",
+  "description": "Turn a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters, a short version and YouTube text.",
+  "author": {
+    "name": "kurtwp",
+    "url": "https://github.com/kurtwp"
+  },
+  "homepage": "https://github.com/kurtwp/claude-skills/tree/main/plugins/homelab-edit",
+  "repository": "https://github.com/kurtwp/claude-skills",
+  "license": "MIT",
+  "keywords": ["kdenlive", "video-editing", "youtube", "obs", "screen-recording", "whisper"]
+}

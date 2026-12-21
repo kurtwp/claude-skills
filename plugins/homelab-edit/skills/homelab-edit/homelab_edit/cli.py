@@ -1,0 +1,209 @@
+"""homelab-edit run FOLDER | build FOLDER | report FOLDER | youtube FOLDER | step NAME FOLDER"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .activity import RATE, activity
+from .audio import clean_voice, extract_voice, hidden, split_hidden, tighten, unheard
+from .config import load_config
+from .convert import convert
+from .cuts import propose, write_edl
+from .kdenlive import FPS, build, layout, project_path
+from .media import CONVERTED, discover, is_fresh, skipped_files, work_dir
+from .report import mmss, report, review
+from .transcribe import listen, transcribe
+from .short import build_short, keep_path, plan, short_layout, short_path
+from .youtube import chapters, project_length, said, tag_problems, write_youtube, youtube_chapters
+
+# step -> the files it makes for each recording (removed first when the step is run by name)
+OUTPUTS = {
+    "convert": [f"{CONVERTED}.mp4"],
+    "audio": ["-voice-raw.wav", "-voice-clean.wav"],
+    "transcribe": ["-words.json", "-sounds.json"],
+    "activity": ["-activity.json"],
+    "propose": [],
+}
+
+
+def _made(cap, ending):
+    return work_dir(cap.path.parent) / f"{cap.path.stem}{ending}"
+
+
+def _voice(cap, cfg):
+    return clean_voice(extract_voice(cap, cfg), cfg)
+
+
+def do_step(name, captures, cfg):
+    if name == "propose":
+        return _propose(captures, cfg)
+    for cap in captures:
+        print(f"{name}: {cap.path.name}", flush=True)
+        if name == "convert":
+            convert(cap, cfg)
+        elif name == "audio":
+            _voice(cap, cfg)
+        elif name == "transcribe":
+            transcribe(_made(cap, "-voice-clean.wav"), cfg)
+        elif name == "activity":
+            activity(_made(cap, f"{CONVERTED}.mp4"), cfg)
+
+
+def _propose(captures, cfg):
+    """Write a fresh edit list; an existing one is kept beside it under a dated name."""
+    segments = []
+    for cap in captures:
+        voice = _made(cap, "-voice-clean.wav")
+        words = transcribe(voice, cfg)
+        words = split_hidden(words, listen(voice, hidden(words, voice, cfg), cfg))
+        words = tighten(words, voice, cfg)
+        changes = activity(_made(cap, f"{CONVERTED}.mp4"), cfg)
+        segments += propose(words, changes, cap.duration, cfg, cap.path.name, unheard(words, voice, cfg))
+    edl = work_dir(captures[0].path.parent) / "edl.json"
+    if edl.exists():
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(edl.stat().st_mtime))
+        os.replace(edl, edl.with_name(f"edl-{stamp}.json"))
+    write_edl(edl, segments)
+
+
+def _frozen_from(cap, cfg):
+    """The second from which the picture never changes again, if that is most of the recording and over a minute."""
+    local = activity(_made(cap, f"{CONVERTED}.mp4"), cfg).local
+    last = max((i for i, change in enumerate(local) if change >= cfg.small_change), default=0)
+    still = len(local) - last
+    return last / RATE if still > max(60 * RATE, len(local) / 2) else None
+
+
+def _captures(folder):
+    if not folder.is_dir():
+        raise ValueError(f"not a folder: {folder}")
+    captures = discover(folder)
+    if not captures:
+        raise ValueError(f"no recordings (.mp4 or .mkv) found in {folder}")
+    return captures
+
+
+def run(folder, cfg, lean=False):
+    captures = _captures(folder)
+    print("Recordings, in order:")
+    for c in captures:
+        print(f"  {c.order}. {c.path.name}  ({mmss(c.duration)}, {c.audio_streams} audio track(s))")
+    for path, why in skipped_files(folder):
+        print(f"  skipped: {path.name} ({why})")
+    for c in captures:
+        if not c.audio_streams:
+            raise ValueError(f"{c.path.name} has no sound; move it out of the folder or add it by hand in Kdenlive")
+    for name in ("convert", "audio", "transcribe", "activity"):
+        do_step(name, captures, cfg)
+    for c in captures:
+        since = _frozen_from(c, cfg)
+        if since is not None:
+            print(f"WARNING: the picture of {c.path.name} stands still from {mmss(since)} to the end. "
+                  "Was the screen capture stuck?")
+    edl = work_dir(folder) / "edl.json"
+    if is_fresh(edl, *(_made(c, e) for c in captures for e in ("-words.json", "-activity.json"))):
+        print("Keeping the existing edit list. (To start it over: step propose)")
+    else:
+        do_step("propose", captures, cfg)
+    print(f"\n{report(folder, lean=lean)}\n\nEdit list: {edl}\nReview it (review lists only what needs a decision), then run: build")
+
+
+def step(name, folder, cfg):
+    captures = _captures(folder)
+    for cap in captures:
+        for ending in OUTPUTS[name]:
+            _made(cap, ending).unlink(missing_ok=True)
+    do_step(name, captures, cfg)
+
+
+def youtube(folder, project=None, edl=None, keep=None, cfg=None):
+    """Write <name>-youtube.md beside the project, with the chapters as the project has them now.
+
+    With keep (the short version's keep-list) the spoken text follows the short version.
+    """
+    project = Path(project).absolute() if project else project_path(folder)
+    if not project.exists():
+        raise ValueError(f"{project} does not exist; run build first")
+    total = project_length(project)
+    found = chapters(project)
+    lines, warnings = youtube_chapters(found, total)
+    name = project.stem.removesuffix("-edit")
+    md = write_youtube(project.with_name(f"{name}-youtube.md"), lines, name)
+    spoken = work_dir(folder) / f"{name}-said.txt"
+    pieces = short_layout(folder, keep, cfg, edl)[0] if keep else None
+    spoken.write_text(said(folder, edl, found, pieces))
+    print(f"YouTube text: {md}\nWhat is said in each chapter: {spoken}\n\nChapters:")
+    print("\n".join(f"   {line}" for line in lines) or "   (none: add blue chapter guides first)")
+    for problem in warnings + tag_problems(md.read_text()):
+        print(f"WARNING: {problem}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="homelab-edit", description="Turn screen recordings into a Kdenlive project.")
+    sub = ap.add_subparsers(dest="command", required=True)
+    for name, text in (("run", "prepare everything and propose the edit list, then stop"),
+                       ("build", "make the Kdenlive project from the edit list"),
+                       ("report", "show what the edit list does"),
+                       ("review", "list only what needs a decision, with the words around it"),
+                       ("youtube", "write chapters for YouTube from the project, beside it"),
+                       ("short", "make the short version from the keep-list .homelab_edit/short.json")):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("folder", type=Path)
+        if name in ("run", "build", "report"):
+            p.add_argument("--lean", action="store_true", help="a short report (lean = true in config.toml does this always)")
+        if name != "run":
+            p.add_argument("--edl", type=Path, help="another edit list than .homelab_edit/edl.json")
+        if name in ("build", "youtube", "short"):
+            p.add_argument("--project", type=Path, help="another project file than the usual one")
+        if name in ("youtube", "short"):
+            p.add_argument("--keep", type=Path, help="the short version's keep-list" if name == "youtube"
+                           else "another keep-list than .homelab_edit/short.json")
+        if name == "short":
+            p.add_argument("--plan", action="store_true", help="only show what the keep-list plays, to check it")
+    s = sub.add_parser("step", help="redo one step for every recording")
+    s.add_argument("name", choices=OUTPUTS)
+    s.add_argument("folder", type=Path)
+    a = ap.parse_args(argv)
+    folder = a.folder.expanduser().absolute()
+    try:
+        cfg = load_config()
+        lean = getattr(a, "lean", False) or cfg.lean
+        if a.command == "run":
+            run(folder, cfg, lean)
+        elif a.command == "step":
+            step(a.name, folder, cfg)
+        else:
+            _captures(folder)
+            if not (work_dir(folder) / "edl.json").exists():
+                raise ValueError("there is no edit list yet; use run first")
+            edl = a.edl.expanduser().absolute() if getattr(a, "edl", None) else None
+            keep = a.keep.expanduser().absolute() if getattr(a, "keep", None) else None
+            if a.command == "short":
+                if not (keep or keep_path(folder)).exists():
+                    raise ValueError(f"there is no keep-list yet: write {keep_path(folder)} first")
+                if not a.plan:
+                    print(f"Short version: {build_short(folder, cfg, keep, a.project and a.project.expanduser(), edl)}\n")
+                print(plan(folder, cfg, keep, edl))
+                return 0
+            if a.command == "youtube":
+                youtube(folder, a.project and a.project.expanduser(), edl, keep, cfg)
+                return 0
+            if a.command == "review":
+                print(review(folder, edl))
+                return 0
+            if a.command == "build":
+                print(f"Project: {build(folder, cfg, edl, a.project and a.project.expanduser())}\n")
+            print(report(folder, edl, lean))
+    except ValueError as e:
+        print(f"homelab-edit: {e}", file=sys.stderr)
+        return 1
+    except subprocess.CalledProcessError as e:
+        print(f"homelab-edit: {Path(str(e.cmd[0])).name} failed\n{(e.stderr or '').strip()[-2000:]}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

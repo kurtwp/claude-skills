@@ -1,0 +1,20 @@
+{
+  "name": "claude-skills",
+  "owner": {
+    "name": "kurtwp",
+    "url": "https://github.com/kurtwp"
+  },
+  "metadata": {
+    "description": "Claude Code skills for homelab and YouTube work"
+  },
+  "plugins": [
+    {
+      "name": "homelab-edit",
+      "source": "./plugins/homelab-edit",
+      "description": "Turn a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters, a short version and YouTube text.",
+      "version": "1.0.0",
+      "category": "video",
+      "keywords": ["kdenlive", "video-editing", "youtube", "obs", "screen-recording", "whisper"]
+    }
+  ]
+}

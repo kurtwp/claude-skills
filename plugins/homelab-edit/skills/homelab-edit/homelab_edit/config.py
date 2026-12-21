@@ -1,0 +1,81 @@
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+DEFAULT = Path(__file__).resolve().parent.parent / "config.toml"
+# Your own settings (overlay files, GPU server): only what differs from config.toml. Kept outside the skill's
+# folder, so an update of the skill never overwrites it and it is never shared.
+LOCAL = Path("~/.config/homelab-edit/config.toml").expanduser()
+
+
+@dataclass(frozen=True)
+class Config:
+    source: Path
+    # paths
+    icon: Path | None       # None: no channel icon
+    subscribe: Path | None  # None: no subscribe animation
+    # video
+    width: int
+    height: int
+    fps: int
+    vaapi_device: str
+    # audio
+    voice_chain: str
+    voice_range_db: float
+    phantom_range_db: float
+    target_lufs: float
+    peak_db: float
+    # asr
+    host: str
+    server_dir: str
+    model: str
+    # cuts
+    pad: float
+    silence_min: float
+    silence_keep: float
+    still_threshold: float
+    small_change: float
+    wait_min: float
+    active_speed: float
+    wait_plays: float
+    max_speed: float
+    repeat_words: int
+    repeat_window: float
+    flag_speech_over: float
+    # review
+    lean: bool
+    # short version
+    short_wait: float
+    short_share: float
+    short_min: float
+    caption_seconds: float
+    # overlays
+    chapter_cards: bool
+    chapter_card_seconds: float
+    first: float
+    every: float
+    subscribe_delay: float
+    icon_seconds: float
+    icon_rect: list
+    icon_fade: float
+    subscribe_rect: list
+    subscribe_db: float
+    subscribe_green: str
+    subscribe_green_variance: float
+
+
+def load_config(path=None, local=...) -> Config:
+    """config.toml (or path), with the user's own settings file (LOCAL unless given; None for none) on top."""
+    local = LOCAL if local is ... else local
+    source = Path(path or DEFAULT)
+    data = tomllib.loads(source.read_text())
+    flat = {k: v for section in data.values() for k, v in section.items()}
+    if local is not None and Path(local).exists():
+        mine = {k: v for section in tomllib.loads(Path(local).read_text()).values() for k, v in section.items()}
+        unknown = sorted(set(mine) - set(flat))
+        if unknown:
+            raise ValueError(f"{local}: unknown setting {', '.join(unknown)} (see {source} for the names)")
+        flat.update(mine)
+    for key in ("icon", "subscribe"):
+        flat[key] = Path(flat[key]).expanduser() if flat[key] else None
+    return Config(source=source, **flat)

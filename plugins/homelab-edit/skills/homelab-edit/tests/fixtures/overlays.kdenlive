@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- A minimal project with a channel icon and a subscribe animation placed where config.toml puts them.
+     overlay_rect() reads positions like these from a project saved in Kdenlive. -->
+<mlt LC_NUMERIC="C" producer="main_bin" version="7.43.0">
+  <profile width="1920" height="1080" frame_rate_num="30" frame_rate_den="1" progressive="1" sample_aspect_num="1" sample_aspect_den="1" display_aspect_num="16" display_aspect_den="9" colorspace="709"/>
+  <producer id="producer1">
+    <property name="resource">icon.png</property>
+    <property name="mlt_service">qimage</property>
+  </producer>
+  <chain id="chain1">
+    <property name="resource">subscribe.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+  </chain>
+  <playlist id="playlist1">
+    <entry producer="producer1" in="00:00:00.000" out="00:00:05.967">
+      <filter id="filter1">
+        <property name="rect">00:00:00.000=-275 758 939 287 1.000000</property>
+        <property name="mlt_service">qtblend</property>
+      </filter>
+    </entry>
+    <blank length="00:00:39.000"/>
+    <entry producer="chain1" in="00:00:00.000" out="00:00:09.967">
+      <filter id="filter2">
+        <property name="rect">00:00:00.000=757 578 1472 755 1.000000</property>
+        <property name="mlt_service">qtblend</property>
+      </filter>
+    </entry>
+    <blank length="00:04:50.000"/>
+    <entry producer="producer1" in="00:00:00.000" out="00:00:05.967">
+      <filter id="filter3">
+        <property name="rect">00:00:00.000=-275 758 939 287 1.000000</property>
+        <property name="mlt_service">qtblend</property>
+      </filter>
+    </entry>
+  </playlist>
+</mlt>
