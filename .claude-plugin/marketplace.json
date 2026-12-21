@@ -5,14 +5,14 @@
     "url": "https://github.com/kurtwp"
   },
   "metadata": {
-    "description": "Claude Code skills for homelab and YouTube work"
+    "description": "Claude Code skills for making technical videos and YouTube content"
   },
   "plugins": [
     {
       "name": "kdenlive-autocut",
       "source": "./plugins/kdenlive-autocut",
       "description": "Turn a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters, a short version and YouTube text.",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "category": "video",
       "keywords": ["kdenlive", "screencast", "video-editing", "youtube", "obs", "screen-recording", "whisper"]
     }

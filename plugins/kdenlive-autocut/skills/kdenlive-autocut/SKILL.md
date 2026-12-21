@@ -1,6 +1,6 @@
 ---
 name: kdenlive-autocut
-description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a tutorial or homelab video into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, or write YouTube chapters, description and tags.
+description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, or write YouTube chapters, description and tags.
 ---
 
 # Kdenlive autocut

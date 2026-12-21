@@ -1,8 +1,9 @@
 # kdenlive-autocut
 
 A Claude Code skill that turns a folder of screen recordings (OBS or SimpleScreenRecorder) into a Kdenlive
-project you can review and finish by hand. Made for tutorial and homelab videos: someone talking over a
-terminal, an installer or a browser.
+project you can review and finish by hand. Made for technical screen-recorded videos: software and IT
+tutorials, server and network setups, coding, cloud and DevOps walkthroughs, product demos. In short, anyone
+talking over a terminal, an installer, a browser or an app while they work.
 
 You say "edit the videos in ~/Videos/ollama-test", and Claude:
 
