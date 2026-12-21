@@ -4,7 +4,7 @@ Skills for [Claude Code](https://code.claude.com), shared as a plugin marketplac
 
 | Plugin | What it does |
 |---|---|
-| [homelab-edit](plugins/homelab-edit) | Turns a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters and chapter cards, a short version, and YouTube chapters, description and tags. |
+| [kdenlive-autocut](plugins/kdenlive-autocut) | Turns a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters and chapter cards, a short version, and YouTube chapters, description and tags. |
 
 ## Install
 
@@ -12,14 +12,14 @@ In Claude Code:
 
 ```
 /plugin marketplace add kurtwp/claude-skills
-/plugin install homelab-edit@claude-skills
+/plugin install kdenlive-autocut@claude-skills
 ```
 
 Or from a terminal:
 
 ```bash
 claude plugin marketplace add kurtwp/claude-skills
-claude plugin install homelab-edit@claude-skills
+claude plugin install kdenlive-autocut@claude-skills
 ```
 
 Then ask Claude something like "edit the videos in ~/Videos/my-project". Each plugin's README says what it
