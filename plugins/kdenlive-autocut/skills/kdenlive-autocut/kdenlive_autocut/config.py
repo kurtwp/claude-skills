@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parent.parent / "config.toml"
+STARTER = Path(__file__).resolve().parent.parent / "characters" / "starter"
 # Your own settings (overlay files, GPU server): only what differs from config.toml. Kept outside the skill's
 # folder, so an update of the skill never overwrites it and it is never shared.
 LOCAL = Path("~/.config/kdenlive-autocut/config.toml").expanduser()
@@ -85,6 +86,11 @@ def load_config(path=None, local=...) -> Config:
         if unknown:
             raise ValueError(f"{local}: unknown setting {', '.join(unknown)} (see {source} for the names)")
         flat.update(mine)
+    if flat["characters"] == "starter":  # the simple set that comes with the skill
+        flat["characters"] = str(STARTER)
     for key in ("icon", "subscribe", "characters"):
         flat[key] = Path(flat[key]).expanduser() if flat[key] else None
+    if flat["characters"] and not flat["characters"].is_dir():
+        raise ValueError(f"the characters folder {flat['characters']} does not exist (set characters to a folder of "
+                         f'character pictures, to "starter" for the ones that come with the skill, or to "" for none)')
     return Config(source=source, **flat)

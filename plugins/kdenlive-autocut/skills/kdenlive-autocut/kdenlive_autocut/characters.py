@@ -4,7 +4,7 @@ The characters folder (setting `characters`) holds transparent PNGs:
   presenter-<scheme>-<pose>.png  you, in a few colour schemes (poses such as wave, idle, point, thumb)
   buddy.png                      an optional companion (a pet, say), never recoloured, shown beside you
   helper-<scheme>-<pose>.png     a small helper that pops up when you point out a possible problem
-Each new video takes the next scheme of each (kept in the folder's rotation.json); a project keeps the
+Each new video takes the next scheme of each (kept in ROTATION); a project keeps the
 schemes it got in its work folder's characters.json, so rebuilding it does not change them.
 
 Where they appear is the edit list's "characters": [{"who", "capture", "time", "pose", "note"}], with
@@ -24,6 +24,9 @@ from .media import probe
 FILE = re.compile(r"^(presenter|helper)-([a-z0-9]+)-([a-z0-9]+)\.png$")
 ROLES = ("presenter", "helper")
 WHO = ("presenter", "buddy", "presenter+buddy", "helper")
+# which scheme each characters folder gave last, beside the user's settings (a folder that comes with the
+# skill may be replaced by an update or be read-only)
+ROTATION = Path("~/.config/kdenlive-autocut/character-rotation.json").expanduser()
 
 
 def schemes(folder, role) -> list[str]:
@@ -35,15 +38,16 @@ def choose_schemes(folder, work) -> dict:
     mine = Path(work) / "characters.json"
     if mine.exists():
         return json.loads(mine.read_text())
-    rotation = Path(folder) / "rotation.json"
-    last = json.loads(rotation.read_text()) if rotation.exists() else {}
+    every = json.loads(ROTATION.read_text()) if ROTATION.exists() else {}
+    last = every.get(str(folder), {})
     chosen = {}
     for role in ROLES:
         found = schemes(folder, role)
         if found:
             i = found.index(last[role]) + 1 if last.get(role) in found else 0
             chosen[role] = found[i % len(found)]
-    rotation.write_text(json.dumps({**last, **chosen}))
+    ROTATION.parent.mkdir(parents=True, exist_ok=True)
+    ROTATION.write_text(json.dumps({**every, str(folder): {**last, **chosen}}, indent=1))
     mine.write_text(json.dumps(chosen))
     return chosen
 

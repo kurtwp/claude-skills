@@ -32,7 +32,8 @@ def cast(tmp_path):
     return folder
 
 
-def test_each_new_video_gets_the_next_colour_scheme_and_keeps_it(tmp_path, cast):
+def test_each_new_video_gets_the_next_colour_scheme_and_keeps_it(tmp_path, cast, monkeypatch):
+    monkeypatch.setattr("kdenlive_autocut.characters.ROTATION", tmp_path / "rotation.json")
     first, second, third, fourth = (tmp_path / f"v{i}" for i in range(4))
     for w in (first, second, third, fourth):
         w.mkdir()
@@ -106,3 +107,55 @@ def test_a_moment_right_where_a_kept_part_starts_after_a_cut_is_found():
     cap = type("C", (), {"path": type("P", (), {"name": ONE})()})()
     pieces = [dict(capture=cap, start=20, end=600, speed=1.0, at=0, length=580)]  # 0.65 s * 30 = 19.5 -> 20
     assert timeline_frame(pieces, ONE, 0.65) == 0
+
+
+def _settings(tmp_path, value):
+    mine = tmp_path / "mine.toml"
+    mine.write_text(f'[characters]\ncharacters = "{value}"\n')
+    return mine
+
+
+def test_characters_are_off_unless_set():
+    from kdenlive_autocut.config import load_config
+    assert load_config(local=None).characters is None
+
+
+def test_the_starter_set_comes_with_the_skill(tmp_path):
+    from kdenlive_autocut.characters import schemes
+    from kdenlive_autocut.config import load_config
+    folder = load_config(local=_settings(tmp_path, "starter")).characters
+    assert folder.is_dir() and folder.name == "starter"
+    assert len(schemes(folder, "presenter")) == 3 and len(schemes(folder, "helper")) == 3
+    for scheme in schemes(folder, "presenter"):
+        for pose in ("wave", "idle", "point", "thumb"):
+            assert (folder / f"presenter-{scheme}-{pose}.png").exists()
+    for scheme in schemes(folder, "helper"):
+        for pose in ("plain", "wave", "up"):
+            assert (folder / f"helper-{scheme}-{pose}.png").exists()
+
+
+def test_your_own_folder_is_used(tmp_path, cast):
+    from kdenlive_autocut.config import load_config
+    assert load_config(local=_settings(tmp_path, cast)).characters == cast
+
+
+def test_a_missing_folder_is_said_plainly(tmp_path):
+    from kdenlive_autocut.config import load_config
+    with pytest.raises(ValueError, match="characters folder .* does not exist"):
+        load_config(local=_settings(tmp_path, tmp_path / "nowhere"))
+
+
+def test_a_folder_without_character_pictures_is_said_plainly(tmp_path, cfg):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "notes.txt").write_text("hi")
+    with pytest.raises(ValueError, match="no presenter-<scheme>-<pose>.png or helper-"):
+        make_folder(tmp_path / "e", 10, [S(ONE, 0, 10)], replace(cfg, characters=empty, chapter_cards=False))
+
+
+def test_the_rotation_is_kept_in_your_settings_folder_not_the_characters_folder(tmp_path, cast, monkeypatch):
+    monkeypatch.setattr("kdenlive_autocut.characters.ROTATION", tmp_path / "settings" / "rotation.json")
+    (tmp_path / "v").mkdir()
+    choose_schemes(cast, tmp_path / "v")
+    assert not (cast / "rotation.json").exists()
+    assert json.loads((tmp_path / "settings" / "rotation.json").read_text())[str(cast)]["presenter"] == "blue"

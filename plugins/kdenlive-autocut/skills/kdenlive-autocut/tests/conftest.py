@@ -36,6 +36,7 @@ def cfg(session_cfg):
 def no_local_settings(monkeypatch, tmp_path_factory):
     """The tests never read the settings of whoever runs them."""
     monkeypatch.setattr(config, "LOCAL", tmp_path_factory.getbasetemp() / "no-local-settings.toml")
+    monkeypatch.setattr("kdenlive_autocut.characters.ROTATION", tmp_path_factory.mktemp("rot") / "rotation.json")
 
 
 def make_capture(tmp_path, name, seconds, audio_streams=1, speech_pattern=None, size="640x360"):

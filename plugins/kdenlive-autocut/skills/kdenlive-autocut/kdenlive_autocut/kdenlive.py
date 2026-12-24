@@ -16,7 +16,7 @@ from pathlib import Path
 from lxml import etree
 
 from .audio import loud_voice
-from .characters import choose_schemes, quiet_side, read_characters, rect, suggest, timeline_frame, with_buddy, write_characters
+from .characters import choose_schemes, quiet_side, schemes, read_characters, rect, suggest, timeline_frame, with_buddy, write_characters
 from .characters import picture as character_picture
 from .cuts import read_cover, read_edl, read_hook, read_notes, read_order
 from .media import CONVERTED, discover, probe, work_dir
@@ -233,6 +233,9 @@ def _characters(folder, cfg, edl, pieces, total):
     """(frame, length, picture, rect, label) of each character placement; suggested and saved on first build."""
     if not cfg.characters:
         return []
+    if not any(schemes(cfg.characters, role) for role in ("presenter", "helper")):
+        raise ValueError(f"the characters folder {cfg.characters} has no presenter-<scheme>-<pose>.png or "
+                         "helper-<scheme>-<pose>.png pictures (see config.toml)")
     placements = read_characters(edl)
     if placements is None:
         work = work_dir(folder)

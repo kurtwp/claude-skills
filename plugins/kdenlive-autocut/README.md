@@ -16,11 +16,40 @@ You say "edit the videos in ~/Videos/ollama-test", and Claude:
 5. if you want: a short version (about a quarter of the length, with on-screen commands), a numbered card at
    each chapter, your channel icon and a subscribe animation every 5 minutes, and YouTube chapters, titles,
    description and tags;
-6. if you want: your own cartoon characters instead of a face cam (you, a pet, and a helper that pops up when
-   you warn about a pitfall), in a new colour scheme for each video.
+6. if you want: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
+   pet, and a helper that pops up when you warn about a pitfall), in a new colour scheme for each video.
 
 Your recordings are never changed. Everything it makes goes in a `.kdenlive_autocut/` folder beside them, which
 the project plays from.
+
+## Characters instead of a face cam (optional)
+
+Off unless you switch it on; editing works the same without it. Put this in your own settings file,
+`~/.config/kdenlive-autocut/config.toml`:
+
+```toml
+[characters]
+characters = "starter"                      # the simple set that comes with the plugin
+# characters = "~/Pictures/my-characters"   # or your own folder
+```
+
+A character rises in from the bottom edge for a few seconds, in the corner with less on screen: the presenter
+where a face cam would greet or guide, a small helper where you warn about a pitfall. Claude suggests the spots
+when it reviews the video and you can move or delete each one (yellow guides in Kdenlive). Each new video gets
+the next colour scheme.
+
+**Bring your own characters:** a folder of transparent PNGs named like this:
+
+| File | What it is |
+|---|---|
+| `presenter-<scheme>-<pose>.png` | you; poses `wave`, `idle`, `point`, `thumb` (a missing pose falls back to another) |
+| `helper-<scheme>-<pose>.png` | the helper; poses `plain`, `wave`, `up` |
+| `buddy.png` | optional, e.g. a pet shown beside you; never recoloured |
+
+`<scheme>` is any lowercase name (`blue`, `green`, `red`…); give each scheme every pose. Feet at the bottom
+edge of the picture, trimmed close; about 700 pixels tall for the presenter is plenty. Sizes and timing are
+in `config.toml` under `[characters]`. The starter set (drawn for this plugin, MIT like the rest) shows the
+layout: `skills/kdenlive-autocut/characters/starter/`.
 
 ## Requirements
 

@@ -151,7 +151,8 @@ Add these to the edit list after the review.
 
 ## Characters (instead of a face cam)
 
-When `characters` in the settings names a folder of character pictures (see the comments in `config.toml`), the
+When `characters` in the settings names a folder of character pictures, or is `"starter"` for the set that comes
+with the skill (see the comments in `config.toml` and the README), the
 project shows them over the video on the overlay track, each rising in from the bottom edge for a few seconds,
 in the bottom corner with less on screen at that moment (so terminal text stays readable):
 
