@@ -149,6 +149,29 @@ Add these to the edit list after the review.
   phone, and graphics such as result charts or command cards made from real numbers in the video, placed as
   covers. Ask the user before making any.
 
+## Characters (instead of a face cam)
+
+When `characters` in the settings names a folder of character pictures (see the comments in `config.toml`), the
+project shows them over the video on the overlay track, each rising in from the bottom edge for a few seconds,
+in the bottom corner with less on screen at that moment (so terminal text stays readable):
+
+- **presenter** (the user), **buddy** (e.g. a pet, always the same colours) or **presenter+buddy**: where a face
+  cam would greet or guide the viewer.
+- **helper**: a small sidekick that pops up when the user points out a possible problem or pitfall.
+
+Each new video takes the next colour scheme of the presenter and of the helper, in turn; a project keeps its own
+when rebuilt (`.kdenlive_autocut/characters.json`). `build` prints which schemes it used: tell the user.
+
+The first `build` writes suggestions into the edit list as `"characters": [{"who", "capture", "time", "pose",
+"note"}]` (time in seconds of that capture; optional `"seconds"` and `"side": "left" | "right"`): presenter and
+buddy waving at the start, the presenter pointing at each later chapter, the helper where words such as "be
+careful", "make sure" or "error" are said. **These are only a starting point: decide yourself.** Read the
+transcript around each one and keep a helper only where the user really warns about something (not "no problem"
+or "the issue of the magazine"); add one where a pitfall is explained without those words; keep the presenter
+to a few spots that matter (the start, a big step, the end), not every chapter. Then build again. Each
+placement gets a yellow guide so the user can find and delete it in Kdenlive. A placement in a cut part, or
+where the icon, a chapter card or a caption is showing, is left out and said.
+
 ## Short version
 
 A second project, `<folder>-short.kdenlive`, beside the full edit (which it never changes). It plays only

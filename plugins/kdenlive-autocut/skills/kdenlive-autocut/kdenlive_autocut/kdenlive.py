@@ -16,9 +16,12 @@ from pathlib import Path
 from lxml import etree
 
 from .audio import loud_voice
+from .characters import choose_schemes, quiet_side, read_characters, rect, suggest, timeline_frame, with_buddy, write_characters
+from .characters import picture as character_picture
 from .cuts import read_cover, read_edl, read_hook, read_notes, read_order
 from .media import CONVERTED, discover, probe, work_dir
 from .overlays import overlay_times
+from .transcribe import read_words
 from .types import Segment
 
 TEMPLATE = Path(__file__).resolve().parent / "template.kdenlive"
@@ -26,7 +29,7 @@ FPS = 30
 # template tractor for each track, bottom to top, and the track number Kdenlive uses in groups
 TRACKS = {"A3": 0, "A2": 1, "A1": 2, "V1": 3, "V2": 4}
 AV, AUDIO, IMAGE = "0", "1", "2"  # kdenlive:clip_type
-CHAPTER_GUIDE, CAPTURE_GUIDE, CHECK_GUIDE = 1, 2, 8  # guide colours: blue, green, red
+CHAPTER_GUIDE, CAPTURE_GUIDE, CHARACTER_GUIDE, CHECK_GUIDE = 1, 2, 4, 8  # guide colours: blue, green, yellow, red
 
 
 def frames(timecode):
@@ -223,10 +226,56 @@ def build(folder, cfg, edl=None, out=None) -> Path:
     pieces, guides, total, marks = layout(folder, edl)
     edl = Path(edl) if edl else work_dir(folder) / "edl.json"
     return write_project(folder, cfg, pieces, guides, total, marks, Path(out) if out else project_path(folder),
-                         notes=read_notes(edl))
+                         notes=read_notes(edl), characters=_characters(folder, cfg, edl, pieces, total))
 
 
-def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), notes=None) -> Path:
+def _characters(folder, cfg, edl, pieces, total):
+    """(frame, length, picture, rect, label) of each character placement; suggested and saved on first build."""
+    if not cfg.characters:
+        return []
+    placements = read_characters(edl)
+    if placements is None:
+        work = work_dir(folder)
+        words = {}
+        for cap in discover(folder):
+            path = work / f"{cap.path.stem}-words.json"
+            words[cap.path.name] = read_words(path) if path.exists() else []
+        placements = suggest(read_edl(edl), words, cfg)
+        write_characters(edl, placements)
+    chosen = choose_schemes(cfg.characters, work_dir(folder))
+    by_name = {p["capture"].path.name: p["capture"] for p in pieces}
+    out = []
+    for c in placements:
+        at = timeline_frame(pieces, c["capture"], float(c["time"]), FPS)
+        if at is None:
+            print(f"Character {c['who']} at {c['capture']} {c['time']}s left out: that part is cut")
+            continue
+        role = "helper" if c["who"] == "helper" else "presenter"
+        pose = c.get("pose") or ("up" if role == "helper" else "wave")
+        if c["who"] == "buddy":
+            png = character_picture(cfg.characters, "buddy", "", pose)
+        else:
+            png = character_picture(cfg.characters, role, chosen.get(role, ""), pose)
+            if png and c["who"] == "presenter+buddy":
+                buddy = character_picture(cfg.characters, "buddy", "", pose)
+                if buddy:
+                    png = with_buddy(png, buddy, work_dir(folder) / f"characters-{png.stem}-buddy.png")
+        if png is None:
+            print(f"Character {c['who']} left out: no picture for it in {cfg.characters}")
+            continue
+        height = cfg.helper_height if role == "helper" else cfg.presenter_height
+        seconds = float(c.get("seconds") or (cfg.helper_seconds if role == "helper" else cfg.character_seconds))
+        length = min(round(seconds * FPS), total - at)
+        video = sources(by_name[c["capture"]])[0]
+        side = c.get("side") or quiet_side(video, float(c["time"]), *rect(png, height, "left")[2:])
+        label = f"Character: {c['who']}" + (f" ({c['note']})" if c.get("note") else "")
+        out.append((at, length, png, rect(png, height, side), label))
+    print(f"Characters: presenter {chosen.get('presenter', '-')}, helper {chosen.get('helper', '-')}; "
+          f"{len(out)} placed (yellow guides)")
+    return out
+
+
+def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), notes=None, characters=()) -> Path:
     """Save pieces as a project; captions are (frame, length, picture) shown over the video.
 
     A piece with a `zoom` (x, y, width of the part of the 1920x1080 picture to fill the screen with)
@@ -299,8 +348,18 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
         if all(at + length <= a or at >= b for a, b, *_ in taken):
             overlays.append((at, at + length, "caption", picture))
             taken.append((at, at + length))
+    placed_characters = []
+    for at, length, picture, where, label in characters:
+        if length < FPS or any(at < b and at + length > a for a, b, *_ in taken):
+            print(f"{label} at frame {at} left out: something else is showing there")
+            continue
+        overlays.append((at, at + length, "character", (picture, where)))
+        taken.append((at, at + length))
+        placed_characters.append((at, label))
     for at, end, kind, picture in sorted(overlays):
-        if kind == "icon":
+        if kind == "character":
+            _pop(project, project.place("V2", picture[0], IMAGE, at, 0, end - at), picture[1], end - at)
+        elif kind == "icon":
             _icon(project, cfg, at)
         elif kind == "subscribe":
             _subscribe(project, cfg, at)
@@ -314,6 +373,7 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
         os.replace(out, work_dir(folder) / f"{out.stem}-{stamp}.kdenlive")
     shown = [(pos, text, kind) for pos, (text, kind) in guides.items()]
     shown += [(pos, name, CHAPTER_GUIDE) for pos, name in marks["chapters"].items()]
+    shown += [(pos, label, CHARACTER_GUIDE) for pos, label in placed_characters]
     project.save(out, total, sorted(shown, key=lambda g: (g[0], g[2] != CHAPTER_GUIDE)), groups)
     return out
 
@@ -385,6 +445,17 @@ def _position(project, entry, rect):
     project.effect(entry, "qtblend", "qtblend", {
         "rotate_center": "1", "compositing": "0", "distort": "0",
         "rect": f"{timecode(0)}={' '.join(map(str, rect))} 1.000000", "rotation": f"{timecode(0)}=0"})
+
+
+def _pop(project, entry, rect, length):
+    """Rise in from just below and fade in, stay, then go back down."""
+    x, y, w, h = rect
+    t = min(8, length // 3)
+    keys = [(0, y + 60, 0), (t, y, 1), (length - 1 - t, y, 1), (length - 1, y + 60, 0)]
+    project.effect(entry, "qtblend", "qtblend", {
+        "rotate_center": "1", "compositing": "0", "distort": "0",
+        "rect": ";".join(f"{timecode(f)}={x} {yy} {w} {h} {a:.6f}" for f, yy, a in keys),
+        "rotation": f"{timecode(0)}=0"})
 
 
 def _icon(project, cfg, at):

@@ -63,6 +63,14 @@ class Config:
     subscribe_db: float
     subscribe_green: str
     subscribe_green_variance: float
+    # characters
+    characters: Path | None  # None: no cartoon characters
+    presenter_height: int
+    helper_height: int
+    character_seconds: float
+    helper_seconds: float
+    helper_gap: float
+    helper_words: list
 
 
 def load_config(path=None, local=...) -> Config:
@@ -77,6 +85,6 @@ def load_config(path=None, local=...) -> Config:
         if unknown:
             raise ValueError(f"{local}: unknown setting {', '.join(unknown)} (see {source} for the names)")
         flat.update(mine)
-    for key in ("icon", "subscribe"):
+    for key in ("icon", "subscribe", "characters"):
         flat[key] = Path(flat[key]).expanduser() if flat[key] else None
     return Config(source=source, **flat)

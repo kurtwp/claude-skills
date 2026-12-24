@@ -15,7 +15,9 @@ You say "edit the videos in ~/Videos/ollama-test", and Claude:
    places worth a look;
 5. if you want: a short version (about a quarter of the length, with on-screen commands), a numbered card at
    each chapter, your channel icon and a subscribe animation every 5 minutes, and YouTube chapters, titles,
-   description and tags.
+   description and tags;
+6. if you want: your own cartoon characters instead of a face cam (you, a pet, and a helper that pops up when
+   you warn about a pitfall), in a new colour scheme for each video.
 
 Your recordings are never changed. Everything it makes goes in a `.kdenlive_autocut/` folder beside them, which
 the project plays from.
