@@ -16,6 +16,14 @@ FAINT = 0.3     # kept on each side of the loudest spot of such a word
 PARTS = 0.3     # sounds of one word closer together than this all belong to it
 GOES_ON = 0.4   # at most this much sound after the end of a word is added to it
 MARGIN = 0.06   # kept around a trimmed word for soft consonants
+# A breath: a hiss above the room noise but well under the voice, with most of its energy between 0.5 and 4 kHz
+# (an "s" or "sh" has it above 4 kHz, a vowel under 1 kHz), lasting long enough not to be part of a word.
+BREATH_ABOVE_ROOM = 12.0   # dB over the quietest tenth of the recording
+BREATH_UNDER_VOICE = 10.0  # dB under normal speech level (its 95th percentile)
+BREATH_SHORTEST = 0.18     # seconds; shorter hisses are consonants
+BREATH_SIDE = 6.0          # dB: on at least one side a breath meets something this much quieter than itself;
+                           # a hiss with speech right on both sides is a consonant inside a phrase
+BREATH_FADE = 0.03         # seconds over which a breath is turned down, so no click is heard
 
 
 def extract_voice(cap, cfg):
@@ -62,7 +70,76 @@ def loud_voice(clean, cfg):
         if level <= -69 or abs(short) < 0.5:
             break
         gain += short
+    found = breaths(clean, cfg) if cfg.breath_db < 0 else []
+    if found:
+        _turn_down(out, found, cfg.breath_db)
+        print(f"breaths turned down: {len(found)}", flush=True)
     return out
+
+
+def _read(wav):
+    with wave.open(str(wav)) as w:
+        return w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+
+
+def _turn_down(wav, spans, db):
+    """Lower each (start, end) of a 16-bit mono wav by db, fading in and out inside the span."""
+    rate, x = _read(wav)
+    gain = np.ones(len(x))
+    low = 10 ** (db / 20)
+    for start, end in spans:
+        a, b = int(start * rate), min(int(end * rate), len(x))
+        fade = min(int(BREATH_FADE * rate), (b - a) // 2)
+        gain[a:b] = low
+        if fade:
+            ramp = np.linspace(1, low, fade)
+            gain[a:a + fade], gain[b - fade:b] = ramp, ramp[::-1]
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((np.clip(x * gain, -1, 32767 / 32768) * 32768).astype("<i2").tobytes())
+
+
+def _bands(wav):
+    """Per FRAME: level in dB, share of energy at 80-1000 Hz, and log10 of energy at 4-10 kHz over 0.5-4 kHz."""
+    rate, x = _read(wav)
+    size = int(rate * FRAME)
+    x = x[: len(x) // size * size].reshape(-1, size)
+    freqs = np.fft.rfftfreq(size, 1 / rate)
+    window = np.hanning(size)
+    db, low, high, mid = [], [], [], []
+    for i in range(0, len(x), 4096):  # in pieces, so an hour of sound fits in memory
+        part = x[i:i + 4096]
+        power = np.abs(np.fft.rfft(part * window, axis=1)) ** 2 + 1e-12
+        db.append(10 * np.log10((part ** 2).mean(axis=1) + 1e-10))
+        low.append(power[:, (freqs > 80) & (freqs < 1000)].sum(1) / power[:, freqs > 80].sum(1))
+        high.append(power[:, (freqs > 4000) & (freqs < 10000)].sum(1))
+        mid.append(power[:, (freqs > 500) & (freqs < 4000)].sum(1))
+    cat = lambda parts: np.concatenate(parts) if parts else np.zeros(0)
+    return cat(db), cat(low), cat(high), cat(mid)
+
+
+def breaths(wav, cfg):
+    """(start, end) of the breaths in a voice recording, found by their sound alone."""
+    db, low, high, mid = _bands(wav)
+    if not len(db):
+        return []
+    room, voice = np.percentile(db, 10), np.percentile(db, 95)
+    hiss = (db > room + BREATH_ABOVE_ROOM) & (db < voice - BREATH_UNDER_VOICE + 3) & (low < 0.4)
+    found = []
+    for a, b in _runs(hiss, bridge=0.04):
+        if (b - a) * FRAME < BREATH_SHORTEST or db[a:b].mean() > voice - BREATH_UNDER_VOICE:
+            continue
+        if np.log10(high[a:b].sum() / mid[a:b].sum()) >= -0.6:
+            continue  # an "s": its energy is above 4 kHz
+        side = int(0.08 / FRAME)
+        level = db[a:b].mean()
+        before, after = db[max(a - side, 0):a], db[b:b + side]
+        if not any(len(x) and x.min() < level - BREATH_SIDE for x in (before, after)) and a and b < len(db):
+            continue
+        found.append((round(float(a * FRAME), 3), round(float(b * FRAME), 3)))
+    return found
 
 
 def loudness(wav):
@@ -74,11 +151,11 @@ def loudness(wav):
     return 10 * np.log10((x ** 2).mean(axis=1) + 1e-10)
 
 
-def _runs(voiced):
-    """(first, last+1) frame pairs of sound, with short dips bridged."""
+def _runs(voiced, bridge=BRIDGE):
+    """(first, last+1) frame pairs of sound, with dips up to bridge seconds bridged."""
     runs = []
     for i in np.flatnonzero(voiced):
-        if runs and (i - runs[-1][1]) * FRAME <= BRIDGE:
+        if runs and (i - runs[-1][1]) * FRAME <= bridge + 1e-9:
             runs[-1][1] = i + 1
         else:
             runs.append([i, i + 1])

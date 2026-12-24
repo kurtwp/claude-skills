@@ -25,6 +25,7 @@ class Config:
     phantom_range_db: float
     target_lufs: float
     peak_db: float
+    breath_db: float
     # asr
     host: str
     server_dir: str

@@ -214,6 +214,10 @@ Only when the user says yes (step 6). After they have finished their changes in 
   acodec=aac ab=192k real_time=-8`. With the Flatpak of Kdenlive, run it as
   `flatpak run --filesystem=host --command=melt org.kde.kdenlive ...` and write the output under the home folder.
   Measure loudness on the stereo file, not a mono copy (a mono copy reads 3 dB quieter).
+- **Breaths** between phrases are turned down 20 dB in the voice the project plays (`breath_db` in `config.toml`,
+  0 leaves them alone); `build` prints how many. Timing is not changed. They are found by their sound: a hiss
+  well under the voice, mostly 0.5-4 kHz, at least 0.18 s, with quiet on one side, so an "s" inside a word is
+  left alone. If a consonant sounds clipped, set `breath_db` closer to 0 and rebuild after deleting `-voice-loud.wav`.
 - **No music is added.** The user adds it in Kdenlive when a video needs it.
 - **Overlays** (when set): the icon at 5:00 and every 5 minutes, the subscribe animation 45 seconds after each.
   Videos under 5 minutes get none, unless the edit list marks a subscribe spot.

@@ -27,6 +27,7 @@ voice_range_db = 25.0    # sound within this many dB of normal speech level coun
 phantom_range_db = 39.0  # "words" fainter than this were invented by the transcriber (measured: -40 and below)
 target_lufs = -14.0      # the voice the project plays is brought to this loudness: YouTube's level
 peak_db = -1.5           # ... with its peaks held under this
+breath_db = -20.0        # breaths between phrases are turned down this much in the voice the project plays; 0: left alone
 
 [asr]
 host = ""                 # user@address of a Linux PC with an NVIDIA GPU for transcription; empty: this computer
