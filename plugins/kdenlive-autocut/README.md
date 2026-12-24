@@ -36,7 +36,7 @@ characters = "starter"                      # the simple set that comes with the
 A character rises in from the bottom edge for a few seconds, in the corner with less on screen: the presenter
 where a face cam would greet or guide, a small helper where you warn about a pitfall. Claude suggests the spots
 when it reviews the video and you can move or delete each one (yellow guides in Kdenlive). Each new video gets
-the next colour scheme.
+the next colour scheme. The presenter's mouth moves with your voice (the starter set can talk).
 
 **Bring your own characters:** a folder of transparent PNGs named like this:
 
@@ -45,9 +45,10 @@ the next colour scheme.
 | `presenter-<scheme>-<pose>.png` | you; poses `wave`, `idle`, `point`, `thumb` (a missing pose falls back to another) |
 | `helper-<scheme>-<pose>.png` | the helper; poses `plain`, `wave`, `up` |
 | `buddy.png` | optional, e.g. a pet shown beside you; never recoloured |
+| `presenter-<scheme>-<pose>-mid.png`, `-open.png` | optional: the same picture with the mouth half and wide open. The presenter then **talks**: the mouth follows your voice while on screen |
 
 `<scheme>` is any lowercase name (`blue`, `green`, `red`…); give each scheme every pose. Feet at the bottom
-edge of the picture, trimmed close; about 700 pixels tall for the presenter is plenty. Sizes and timing are
+edge of the picture, trimmed close (mouth pictures exactly the same size as the closed one); about 700 pixels tall for the presenter is plenty. Sizes and timing are
 in `config.toml` under `[characters]`. The starter set (drawn for this plugin, MIT like the rest) shows the
 layout: `skills/kdenlive-autocut/characters/starter/`.
 

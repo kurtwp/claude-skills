@@ -77,7 +77,8 @@ subscribe_green_variance = 0.15
 # Cartoon characters instead of a face cam. A folder of transparent PNGs: presenter-<scheme>-<pose>.png (you, in
 # colour schemes such as blue, green, red; poses such as wave, idle, point, thumb), buddy.png (optional, e.g. a pet,
 # never recoloured) and helper-<scheme>-<pose>.png (pops up at a possible problem). Each new video takes the next
-# scheme. "starter": the simple set that comes with the skill (skills/kdenlive-autocut/characters/starter).
+# scheme. With presenter-<scheme>-<pose>-mid.png and -open.png (mouth half and wide open) the presenter talks:
+# the mouth follows the voice. "starter": the simple set that comes with the skill (skills/kdenlive-autocut/characters/starter).
 # Empty: no characters.
 characters = ""
 presenter_height = 330        # pixels on the 1920x1080 picture (the buddy keeps its size next to the presenter)

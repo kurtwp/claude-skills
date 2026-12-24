@@ -16,7 +16,8 @@ from pathlib import Path
 from lxml import etree
 
 from .audio import loud_voice
-from .characters import choose_schemes, quiet_side, schemes, read_characters, rect, suggest, timeline_frame, with_buddy, write_characters
+from .characters import choose_schemes, mouth_shapes, quiet_side, schemes, read_characters, rect, suggest, talking_clip
+from .characters import talking_pictures, timeline_frame, voice_levels, with_buddy, write_characters
 from .characters import picture as character_picture
 from .cuts import read_cover, read_edl, read_hook, read_notes, read_order
 from .media import CONVERTED, discover, probe, work_dir
@@ -255,14 +256,18 @@ def _characters(folder, cfg, edl, pieces, total):
             continue
         role = "helper" if c["who"] == "helper" else "presenter"
         pose = c.get("pose") or ("up" if role == "helper" else "wave")
+        talk = None  # the presenter's pictures with the mouth closed, half and wide open, if there are such
         if c["who"] == "buddy":
             png = character_picture(cfg.characters, "buddy", "", pose)
         else:
             png = character_picture(cfg.characters, role, chosen.get(role, ""), pose)
+            talk = talking_pictures(png) if png and role == "presenter" else None
             if png and c["who"] == "presenter+buddy":
                 buddy = character_picture(cfg.characters, "buddy", "", pose)
                 if buddy:
-                    png = with_buddy(png, buddy, work_dir(folder) / f"characters-{png.stem}-buddy.png")
+                    together = [with_buddy(p, buddy, work_dir(folder) / f"characters-{p.stem}-buddy.png")
+                                for p in (talk or [png])]
+                    png, talk = together[0], (together if talk else None)
         if png is None:
             print(f"Character {c['who']} left out: no picture for it in {cfg.characters}")
             continue
@@ -272,7 +277,12 @@ def _characters(folder, cfg, edl, pieces, total):
         video = sources(by_name[c["capture"]])[0]
         side = c.get("side") or quiet_side(video, float(c["time"]), *rect(png, height, "left")[2:])
         label = f"Character: {c['who']}" + (f" ({c['note']})" if c.get("note") else "")
-        out.append((at, length, png, rect(png, height, side), label))
+        shown = png
+        if talk and length > 0:  # the mouth follows the voice heard while the presenter is on screen
+            shapes = mouth_shapes(voice_levels(pieces, at, length, lambda cap: loud_voice(sources(cap)[1], cfg), FPS))
+            if any(shapes):
+                shown = talking_clip(talk, shapes, work_dir(folder), FPS)
+        out.append((at, length, shown, rect(png, height, side), label))
     print(f"Characters: presenter {chosen.get('presenter', '-')}, helper {chosen.get('helper', '-')}; "
           f"{len(out)} placed (yellow guides)")
     return out
@@ -361,7 +371,8 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
         placed_characters.append((at, label))
     for at, end, kind, picture in sorted(overlays):
         if kind == "character":
-            _pop(project, project.place("V2", picture[0], IMAGE, at, 0, end - at), picture[1], end - at)
+            kind = IMAGE if Path(picture[0]).suffix.lower() == ".png" else AV  # a talking presenter is a clip
+            _pop(project, project.place("V2", picture[0], kind, at, 0, end - at), picture[1], end - at)
         elif kind == "icon":
             _icon(project, cfg, at)
         elif kind == "subscribe":
@@ -377,7 +388,13 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
     shown = [(pos, text, kind) for pos, (text, kind) in guides.items()]
     shown += [(pos, name, CHAPTER_GUIDE) for pos, name in marks["chapters"].items()]
     shown += [(pos, label, CHARACTER_GUIDE) for pos, label in placed_characters]
-    project.save(out, total, sorted(shown, key=lambda g: (g[0], g[2] != CHAPTER_GUIDE)), groups)
+    kept, used = [], set()
+    for pos, text, kind in sorted(shown, key=lambda g: (g[0], g[2] != CHAPTER_GUIDE)):
+        while pos in used:  # Kdenlive keeps one guide per frame: the chapter keeps it, the others move along
+            pos += 1
+        used.add(pos)
+        kept.append((pos, text, kind))
+    project.save(out, total, kept, groups)
     return out
 
 

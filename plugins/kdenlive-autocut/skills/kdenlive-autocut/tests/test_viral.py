@@ -55,7 +55,8 @@ def test_chapters_become_their_own_guides(tmp_path, cfg):
     _, path = make_folder(tmp_path / "c", 6, [S(ONE, 0, 3, chapter="Intro"), S(ONE, 3, 6),
                                              S(TWO, 0, 2, "cut", 1, "silence"), S(TWO, 2, 6, chapter="Install")], cfg)
     assert chapter_guides(path) == {0: "Intro", 180: "Install"}
-    assert Project(path).guides()[0] == f"Capture 1: {ONE}"  # the capture guide is still there
+    assert Project(path).guides()[1] == f"Capture 1: {ONE}"  # the capture guide is still there, a frame on
+    # (Kdenlive keeps only one guide at a frame)
 
 
 def test_hook_plays_first_and_the_video_follows_whole(tmp_path, cfg):
@@ -67,7 +68,7 @@ def test_hook_plays_first_and_the_video_follows_whole(tmp_path, cfg):
     assert [(c[0], c[1], frames(c[3].get("in"))) for c in p.clips("V1")] == [(0, 60, 120), (60, 180, 0), (240, 180, 0)]
     assert [c[1] for c in p.clips("A1")] == [60, 180, 180]
     assert chapter_guides(p_path := build(folder, cfg)) == {0: "The result", 60: "Setup"}
-    assert "Capture 1" in Project(p_path).guides()[60]
+    assert "Capture 1" in Project(p_path).guides()[61]
 
 
 def test_subscribe_goes_where_it_is_marked(tmp_path, cfg):

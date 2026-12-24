@@ -20,7 +20,11 @@ def hand(x, y, thumb=False):
              f'<path d="M{x+4},{y-6} h18 M{x+4},{y+6} h18 M{x+4},{y+18} h16" fill="none" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>')
     return h
 
-def presenter(hoodie, pants, pose):
+MOUTH = {"": f'<path d="M178,245 q22,20 44,0" fill="none" {S}/>',  # closed, a smile
+         "mid": f'<ellipse cx="200" cy="250" rx="17" ry="9" fill="#7B2D2D" {S}/>',  # talking: half open
+         "open": f'<ellipse cx="200" cy="252" rx="15" ry="17" fill="#7B2D2D" {S}/>'}  # and wide open
+
+def presenter(hoodie, pants, pose, mouth=""):
     p = [f'<ellipse cx="200" cy="790" rx="120" ry="10" fill="#000" opacity="0.12"/>']
     # legs and shoes
     p += [f'<path d="M150,560 L145,760 L195,760 L200,600 L205,760 L255,760 L250,560 Z" fill="{pants}" {S}/>',
@@ -41,7 +45,7 @@ def presenter(hoodie, pants, pose):
             f'<path d="M122,200 Q118,105 200,104 Q285,104 279,195 Q262,150 230,145 Q190,168 140,160 Q126,175 122,200 Z" fill="{HAIR}" {S}/>'
             f'<circle cx="172" cy="210" r="9" fill="{INK}"/><circle cx="228" cy="210" r="9" fill="{INK}"/>'
             f'<path d="M160,186 q12,-8 24,0 M216,186 q12,-8 24,0" fill="none" {S}/>'
-            f'<path d="M178,245 q22,20 44,0" fill="none" {S}/>'
+            + MOUTH[mouth] +
             f'<circle cx="152" cy="236" r="10" fill="#E8826A" opacity="0.45"/><circle cx="248" cy="236" r="10" fill="#E8826A" opacity="0.45"/>')
     behind = left if pose != "thumb" else left
     return "".join(p) + behind + body + right + head if pose in ("thumb",) else "".join(p) + behind + right + body + head
@@ -69,7 +73,9 @@ def svg(body, w, h):
 
 for name, (hoodie, pants) in PRESENTER.items():
     for pose in ("wave", "idle", "point", "thumb"):
-        (out / f"presenter-{name}-{pose}.svg").write_text(svg(presenter(hoodie, pants, pose), 480, 750))
+        for mouth in MOUTH:  # presenter-<scheme>-<pose>.png, and -mid and -open for talking
+            (out / f"presenter-{name}-{pose}{'-' + mouth if mouth else ''}.svg").write_text(
+                svg(presenter(hoodie, pants, pose, mouth), 480, 750))
 for name, colour in HELPER.items():
     for pose in ("plain", "wave", "up"):
         (out / f"helper-{name}-{pose}.svg").write_text(svg(helper(colour, pose), 440, 350))

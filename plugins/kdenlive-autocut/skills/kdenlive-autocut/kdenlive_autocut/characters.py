@@ -7,6 +7,9 @@ The characters folder (setting `characters`) holds transparent PNGs:
 Each new video takes the next scheme of each (kept in ROTATION); a project keeps the
 schemes it got in its work folder's characters.json, so rebuilding it does not change them.
 
+A presenter picture may come with two more, <name>-mid.png and <name>-open.png: the same picture with the
+mouth half and wide open. The presenter then talks: the mouth follows the voice while it is on screen.
+
 Where they appear is the edit list's "characters": [{"who", "capture", "time", "pose", "note"}], with
 who = presenter, buddy, presenter+buddy or helper, and time in seconds of that capture. The first build
 suggests them (presenter and buddy at the start, presenter at each chapter, helper at phrases such as
@@ -14,7 +17,9 @@ suggests them (presenter and buddy at the start, presenter at each chapter, help
 """
 import json
 import re
+import hashlib
 import subprocess
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -63,8 +68,95 @@ def picture(folder, role, scheme, pose) -> Path | None:
     for calm in ("idle", "wave", "plain", "up"):  # a calm pose rather than a pointing one
         if (folder / f"{role}-{scheme}-{calm}.png").exists():
             return folder / f"{role}-{scheme}-{calm}.png"
-    others = sorted(folder.glob(f"{role}-{scheme}-*.png"))
+    others = sorted(p for p in folder.glob(f"{role}-{scheme}-*.png") if FILE.match(p.name))
     return others[0] if others else None
+
+
+def talking_pictures(png) -> list[Path] | None:
+    """[closed, half open, wide open] mouth pictures of a presenter picture, or None if it cannot talk."""
+    png = Path(png)
+    more = [png.with_name(f"{png.stem}-{mouth}.png") for mouth in ("mid", "open")]
+    return [png, *more] if all(p.exists() for p in more) else None
+
+
+GATE = 0.012   # a frame quieter than this (RMS) is silence: mouth closed
+
+
+def mouth_shapes(levels, hold=3) -> list[int]:
+    """Mouth for each frame from the voice's RMS level: 0 closed, 1 half open, 2 wide open.
+
+    Levels are taken against the loud end of this stretch of voice, as the cartoon videos do; the mouth opens
+    wide where the voice peaks and half between peaks. A mouth stays
+    as it is for at least `hold` frames, so it moves at about the pace of syllables, not every frame.
+    """
+    levels = np.asarray(levels, float)
+    if len(levels) >= hold:  # the voice's envelope, not each frame's jitter
+        levels = np.convolve(levels, np.ones(hold) / hold, "same")
+    voiced = levels[levels > GATE]
+    if not len(voiced):
+        return [0] * len(levels)
+    top = max(float(np.percentile(voiced, 93)), 0.03)
+    # wide open on the peaks (syllables): louder than the voice around it, about a third of a second
+    near = np.convolve(levels, np.ones(9) / 9, "same")
+    raw = [0 if x <= GATE or x / top <= 0.12 else 2 if x >= n and x / top >= 0.35 else 1
+           for x, n in zip(levels, near)]
+    shapes, since = [], hold
+    for x in raw:
+        if shapes and x != shapes[-1] and since < hold:
+            x = shapes[-1]
+        since = since + 1 if shapes and x == shapes[-1] else 1
+        shapes.append(x)
+    return shapes
+
+
+def voice_levels(pieces, at, length, voice_of, fps=30) -> np.ndarray:
+    """RMS of the voice heard at each of `length` timeline frames from `at` (0 where nothing plays).
+
+    voice_of(capture) gives the 16-bit mono wav that plays for a piece's capture.
+    """
+    out = np.zeros(length)
+    for p in pieces:
+        first, last = max(at, p["at"]), min(at + length, p["at"] + p["length"])
+        if first >= last or p.get("silent"):
+            continue
+        with wave.open(str(voice_of(p["capture"]))) as w:
+            rate, total = w.getframerate(), w.getnframes()
+            for f in range(first, last):
+                a = int((p["start"] + (f - p["at"]) * p["speed"]) / fps * rate)
+                n = max(1, int(p["speed"] / fps * rate))
+                if a >= total:
+                    break
+                w.setpos(a)
+                x = np.frombuffer(w.readframes(n), "<i2") / 32768
+                out[f - at] = float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
+    return out
+
+
+def talking_clip(pictures, shapes, folder, fps=30) -> Path:
+    """A clip with transparency showing pictures[shape] for each frame (cached in folder)."""
+    key = hashlib.sha1(repr(([str(p) for p in pictures], [Path(p).stat().st_mtime for p in pictures],
+                             list(shapes))).encode()).hexdigest()[:12]
+    out = Path(folder) / f"characters-talk-{Path(pictures[0]).stem}-{key}.mov"
+    if out.exists():
+        return out
+    lines = []
+    i = 0
+    while i < len(shapes):
+        j = i
+        while j < len(shapes) and shapes[j] == shapes[i]:
+            j += 1
+        lines += [f"file '{Path(pictures[shapes[i]]).absolute()}'", f"duration {(j - i) / fps:.6f}"]
+        i = j
+    lines.append(f"file '{Path(pictures[shapes[-1]]).absolute()}'")  # the concat format wants the last one again
+    listing = out.with_suffix(".txt")
+    listing.write_text("\n".join(lines) + "\n")
+    w, h = _size(pictures[0])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
+                    "-vf", f"scale={w - w % 2}:{h - h % 2},fps={fps},format=argb", "-frames:v", str(len(shapes)),
+                    "-c:v", "qtrle", str(out.with_suffix(".part.mov"))], check=True)
+    out.with_suffix(".part.mov").replace(out)
+    listing.unlink()
+    return out
 
 
 def suggest(segments, words, cfg) -> list[dict]:

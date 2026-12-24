@@ -160,6 +160,10 @@ in the bottom corner with less on screen at that moment (so terminal text stays 
   cam would greet or guide the viewer.
 - **helper**: a small sidekick that pops up when the user points out a possible problem or pitfall.
 
+If a presenter picture has `-mid.png` and `-open.png` beside it (same picture, mouth half and wide open), the
+presenter **talks**: `build` makes a short clip in the work folder whose mouth follows the voice heard while it is
+on screen (closed in silence, wide open on syllable peaks). Nothing to decide here.
+
 Each new video takes the next colour scheme of the presenter and of the helper, in turn; a project keeps its own
 when rebuilt (`.kdenlive_autocut/characters.json`). `build` prints which schemes it used: tell the user.
 

@@ -159,3 +159,111 @@ def test_the_rotation_is_kept_in_your_settings_folder_not_the_characters_folder(
     choose_schemes(cast, tmp_path / "v")
     assert not (cast / "rotation.json").exists()
     assert json.loads((tmp_path / "settings" / "rotation.json").read_text())[str(cast)]["presenter"] == "blue"
+
+
+# --- talking: the presenter's mouth follows the voice ---
+
+@pytest.fixture
+def talking_cast(cast):
+    """The cast, with half and wide open mouth pictures for every presenter picture."""
+    for png in list(cast.glob("presenter-*.png")):
+        for mouth, colour in (("mid", "yellow"), ("open", "white")):
+            _png(png.with_name(f"{png.stem}-{mouth}.png"), colour)
+    return cast
+
+
+def test_mouth_pictures_are_found_only_when_both_are_there(cast, talking_cast):
+    from kdenlive_autocut.characters import talking_pictures
+    still = talking_cast / "presenter-blue-wave.png"
+    assert talking_pictures(still) == [still, still.with_name("presenter-blue-wave-mid.png"),
+                                       still.with_name("presenter-blue-wave-open.png")]
+    still.with_name("presenter-blue-wave-open.png").unlink()
+    assert talking_pictures(still) is None
+
+
+def test_mouth_pictures_are_not_taken_for_colour_schemes_or_poses(talking_cast):
+    from kdenlive_autocut.characters import schemes
+    assert schemes(talking_cast, "presenter") == ["blue", "green", "red"]
+    assert picture(talking_cast, "presenter", "green", "thumb") == talking_cast / "presenter-green-wave.png"
+
+
+def _runs(shapes):
+    runs = []
+    for s in shapes:
+        if runs and runs[-1][0] == s:
+            runs[-1][1] += 1
+        else:
+            runs.append([s, 1])
+    return runs
+
+
+def test_the_mouth_is_closed_in_silence_and_moves_with_the_voice():
+    from kdenlive_autocut.characters import mouth_shapes
+    assert mouth_shapes([0.0] * 20) == [0] * 20
+    levels = [0.0] * 10 + [0.05, 0.2, 0.3, 0.25, 0.1, 0.03] * 5 + [0.0] * 10  # syllables, about 5 a second
+    shapes = mouth_shapes(levels)
+    assert len(shapes) == len(levels)
+    assert shapes[:10] == [0] * 10 and shapes[-4:] == [0] * 4
+    assert {1, 2} <= set(shapes[10:40])  # half and wide open while talking
+
+
+def test_the_mouth_does_not_flicker_every_frame():
+    from kdenlive_autocut.characters import mouth_shapes
+    import numpy as np
+    shapes = mouth_shapes(np.random.default_rng(1).uniform(0.02, 0.3, 90))
+    assert all(n >= 3 for _, n in _runs(shapes)[:-1])
+    assert len(_runs(shapes)) > 3  # but it does move
+
+
+def test_the_voice_is_measured_where_each_timeline_frame_plays(tmp_path):
+    import wave
+    import numpy as np
+    from kdenlive_autocut.characters import voice_levels
+    rate = 48000
+    x = np.zeros(rate * 4)
+    x[rate * 2:rate * 3] = 0.5 * np.sin(np.arange(rate) / rate * 2 * np.pi * 200)  # sound from 2 s to 3 s
+    wav = tmp_path / "v.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(rate)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    cap = type("C", (), {"path": wav})()
+    pieces = [dict(capture=cap, start=0, speed=1.0, at=0, length=30),     # 0-1 s: quiet
+              dict(capture=cap, start=60, speed=1.0, at=30, length=30)]   # 2-3 s: sound
+    levels = voice_levels(pieces, 15, 30, lambda c: c.path)
+    assert len(levels) == 30
+    assert max(levels[:15]) < 0.01 and min(levels[16:]) > 0.2
+
+
+def test_the_presenter_talks_in_the_project(tmp_path, cfg, talking_cast):
+    cfg = replace(cfg, characters=talking_cast, chapter_cards=False)
+    folder, path = make_folder(tmp_path / "t", 20, [S(ONE, 0, 20, chapter="Intro")], cfg)
+    at, n, resource, _ = next(c for c in Project(path).clips("V2") if c[0] == 0)
+    assert resource.endswith(".mov")  # a short clip with the mouth moving, in place of the still picture
+    video = json.loads(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-show_streams", "-of", "json",
+                                       resource], capture_output=True, text=True).stdout)["streams"][0]
+    assert int(video["nb_read_frames"]) >= n and video["pix_fmt"] in ("argb", "rgba", "bgra")
+
+
+def test_a_still_presenter_without_mouth_pictures(tmp_path, cfg, cast):
+    cfg = replace(cfg, characters=cast, chapter_cards=False)
+    folder, path = make_folder(tmp_path / "s", 20, [S(ONE, 0, 20, chapter="Intro")], cfg)
+    assert next(c for c in Project(path).clips("V2") if c[0] == 0)[2].endswith(".png")
+
+
+def test_a_character_guide_does_not_take_the_place_of_a_chapter_guide(tmp_path, cfg, cast):
+    cfg = replace(cfg, characters=cast, chapter_cards=False)
+    folder, path = make_folder(tmp_path / "g", 20, [S(ONE, 0, 20, chapter="Intro")], cfg)
+    project = Project(path)
+    every = json.loads(project.prop(project.sequence, "kdenlive:sequenceproperties.guides"))
+    positions = [g["pos"] for g in every]
+    assert len(positions) == len(set(positions))  # Kdenlive keeps only one guide at a frame
+    assert any(g["comment"] == "Intro" for g in every) and any("Character" in g["comment"] for g in every)
+
+
+def test_the_starter_presenter_can_talk(tmp_path):
+    from kdenlive_autocut.characters import schemes, talking_pictures
+    from kdenlive_autocut.config import load_config
+    folder = load_config(local=_settings(tmp_path, "starter")).characters
+    for scheme in schemes(folder, "presenter"):
+        for pose in ("wave", "idle", "point", "thumb"):
+            assert talking_pictures(folder / f"presenter-{scheme}-{pose}.png")
