@@ -23,6 +23,11 @@ BREATH_UNDER_VOICE = 10.0  # dB under normal speech level (its 95th percentile)
 BREATH_SHORTEST = 0.18     # seconds; shorter hisses are consonants
 BREATH_SIDE = 6.0          # dB: on at least one side a breath meets something this much quieter than itself;
                            # a hiss with speech right on both sides is a consonant inside a phrase
+# A sniff (or a sharp breath) can be nearly as loud as the voice and reach higher, but it stands alone:
+# quiet comes before and after it. An "s" standing alone like that has its energy above 4 kHz.
+SNIFF_SHORTEST, SNIFF_LONGEST = 0.16, 0.6  # seconds
+SNIFF_ALONE = 15.0         # dB quieter on both sides, within 0.1 s
+SNIFF_LEAVES = 35.0        # a sniff is turned down to at least this many dB under the voice
 BREATH_FADE = 0.03         # seconds over which a breath is turned down, so no click is heard
 
 
@@ -72,8 +77,11 @@ def loud_voice(clean, cfg):
         gain += short
     found = breaths(clean, cfg) if cfg.breath_db < 0 else []
     if found:
-        _turn_down(out, found, cfg.breath_db)
-        print(f"breaths turned down: {len(found)}", flush=True)
+        db = loudness(clean)
+        voice = np.percentile(db, 95)
+        level = lambda a, b: db[int(a / FRAME):max(int(b / FRAME), int(a / FRAME) + 1)].mean()
+        _turn_down(out, [(a, b, min(cfg.breath_db, voice - SNIFF_LEAVES - level(a, b))) for a, b in found])
+        print(f"breaths and sniffs turned down: {len(found)}", flush=True)
     return out
 
 
@@ -82,12 +90,12 @@ def _read(wav):
         return w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
 
 
-def _turn_down(wav, spans, db):
-    """Lower each (start, end) of a 16-bit mono wav by db, fading in and out inside the span."""
+def _turn_down(wav, spans):
+    """Lower each (start, end, db) of a 16-bit mono wav by db, fading in and out inside the span."""
     rate, x = _read(wav)
     gain = np.ones(len(x))
-    low = 10 ** (db / 20)
-    for start, end in spans:
+    for start, end, db in spans:
+        low = 10 ** (db / 20)
         a, b = int(start * rate), min(int(end * rate), len(x))
         fade = min(int(BREATH_FADE * rate), (b - a) // 2)
         gain[a:b] = low
@@ -121,7 +129,7 @@ def _bands(wav):
 
 
 def breaths(wav, cfg):
-    """(start, end) of the breaths in a voice recording, found by their sound alone."""
+    """(start, end) of the breaths and sniffs in a voice recording, found by their sound alone."""
     db, low, high, mid = _bands(wav)
     if not len(db):
         return []
@@ -139,7 +147,23 @@ def breaths(wav, cfg):
         if not any(len(x) and x.min() < level - BREATH_SIDE for x in (before, after)) and a and b < len(db):
             continue
         found.append((round(float(a * FRAME), 3), round(float(b * FRAME), 3)))
-    return found
+    side = int(0.1 / FRAME)
+    for a, b in _runs((db > room + BREATH_ABOVE_ROOM) & (low < 0.5), bridge=0.04):
+        if not SNIFF_SHORTEST <= (b - a) * FRAME <= SNIFF_LONGEST or a < side or b + side > len(db):
+            continue
+        level = db[a:b].mean()
+        if db[a - side:a].min() > level - SNIFF_ALONE or db[b:b + side].min() > level - SNIFF_ALONE:
+            continue
+        if np.log10(high[a:b].sum() / mid[a:b].sum()) >= 0.3:
+            continue  # an "s" on its own
+        while a > 0 and db[a - 1] > level - SNIFF_ALONE:  # its soft start and tail belong to it
+            a -= 1
+        while b < len(db) and db[b] > level - SNIFF_ALONE:
+            b += 1
+        span = (round(float(a * FRAME), 3), round(float(b * FRAME), 3))
+        if not any(x < span[1] and span[0] < y for x, y in found):
+            found.append(span)
+    return sorted(found)
 
 
 def loudness(wav):

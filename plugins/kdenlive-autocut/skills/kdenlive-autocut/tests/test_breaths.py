@@ -82,3 +82,38 @@ def test_breaths_are_left_alone_when_the_setting_is_zero(tmp_path, cfg):
     before = _db(clean, 1.38, 1.62) - _db(clean, 0.2, 0.8)
     after = _db(loud, 1.38, 1.62) - _db(loud, 0.2, 0.8)
     assert abs(after - before) < 1.5
+
+
+def _with_sniff(path):
+    """speech, a loud sniff (1-8 kHz, 0.2 s, only 6 dB under the voice) with quiet around it, speech,
+    then a loud "s" (5-10 kHz, 0.2 s) with quiet around it, speech."""
+    rng = np.random.default_rng(2)
+    speech, quiet = 0.2, 0.2 * 10 ** (-50 / 20)
+    hum = lambda s: quiet * rng.standard_normal(int(s * RATE))
+    loud = 0.2 * 10 ** (-6 / 20)
+    return _write(path, [
+        speech * _voice(1.0), hum(0.3), loud * _band_noise(0.2, 1000, 8000, rng), hum(0.3),
+        speech * _voice(1.0), hum(0.3), loud * _band_noise(0.2, 5000, 10000, rng), hum(0.3),
+        speech * _voice(1.0),
+    ])
+
+
+def test_a_loud_sniff_with_quiet_around_it_is_found_but_not_a_lone_s(tmp_path, cfg):
+    found = breaths(_with_sniff(tmp_path / "x-voice-clean.wav"), cfg)
+    assert len(found) == 1
+    start, end = found[0]
+    assert abs(start - 1.3) < 0.06 and abs(end - 1.5) < 0.06
+
+
+def test_a_loud_sniff_ends_up_far_under_the_voice_tail_included(tmp_path, cfg):
+    path = tmp_path / "x-voice-clean.wav"
+    _with_sniff(path)
+    rate = RATE
+    with wave.open(str(path)) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
+    x = x.copy()
+    x[int(1.5 * rate):int(1.56 * rate)] = _band_noise(0.06, 200, 900, np.random.default_rng(3)) * 0.2 * 10 ** (-12 / 20)
+    _write(path, [x])
+    loud = loud_voice(path, cfg)
+    assert _db(loud, 1.34, 1.46) - _db(loud, 0.2, 0.8) <= -30
+    assert _db(loud, 1.5, 1.56) - _db(loud, 0.2, 0.8) <= -17  # the softer, lower tail (12 dB under the voice) goes with it
