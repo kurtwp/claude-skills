@@ -13,7 +13,8 @@
 
 [paths]
 icon = ""                 # your channel icon (PNG); empty: no icon
-subscribe = ""            # a subscribe animation on a green background (MP4 with sound); empty: none
+subscribe = ""            # a subscribe animation with sound: on a green background (MP4), or see-through
+                          # (a .mov with transparency, the size of the picture: shown as it is); empty: none
 
 [video]
 width = 1920

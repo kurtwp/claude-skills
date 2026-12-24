@@ -79,6 +79,7 @@ comment on each, are in [config.toml](skills/kdenlive-autocut/config.toml). For 
 [paths]
 icon = "~/Videos/channel/icon.png"           # your channel icon; leave out for none
 subscribe = "~/Videos/channel/subscribe.mp4" # a subscribe animation on a green (#60FB02) background
+                                              # or a see-through .mov (with transparency), shown full frame as it is
 
 [asr]
 host = "me@192.168.1.50"                     # the GPU PC; leave out to transcribe on this computer

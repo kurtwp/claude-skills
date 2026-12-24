@@ -504,9 +504,18 @@ def _subscribe(project, cfg, at):
     project.effect(sound, "volume", "volume", {
         "window": "75", "max_gain": "20dB", "level": f"{timecode(0)}={cfg.subscribe_db:g}", "channel_mask": "-1"})
     entry = project.place("V2", cfg.subscribe, AV, at, 0, length)
+    if see_through(cfg.subscribe):  # made with its own transparency, for the whole picture: shown as it is
+        return
     project.effect(entry, "chroma", "chroma", {
         "key": f"{timecode(0)}={cfg.subscribe_green}", "variance": f"{timecode(0)}={cfg.subscribe_green_variance}"})
     _position(project, entry, cfg.subscribe_rect)
+
+
+def see_through(path) -> bool:
+    """Whether a video has transparency of its own (an alpha channel)."""
+    video = next((s for s in probe(path)["streams"] if s["codec_type"] == "video"), {})
+    fmt = video.get("pix_fmt", "")
+    return fmt in ("argb", "rgba", "abgr", "bgra", "ya8", "ya16le") or fmt.startswith(("yuva", "gbrap", "rgba", "bgra"))
 
 
 def _file_hash(path):

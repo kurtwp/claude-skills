@@ -1,3 +1,4 @@
+from dataclasses import replace
 import json
 import shutil
 import subprocess
@@ -288,3 +289,17 @@ def test_a_fast_part_never_reaches_into_the_words_around_it(start, end, speed):
     first, length = warped(a, b, speed)
     assert first * speed >= a and (first + length) * speed <= b
     assert b - a - length * speed < 2 * speed
+
+
+def test_a_see_through_subscribe_animation_plays_as_it_is(tmp_path, cfg):
+    """One with its own transparency (such as a cartoon running across) needs no green key and fills the frame."""
+    clear = tmp_path / "run.mov"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=red@0.0:s=1920x1080:r=30:d=6,format=argb",
+                    "-f", "lavfi", "-i", "sine=f=500:d=6", "-c:v", "qtrle", "-pix_fmt", "argb", "-c:a", "pcm_s16le",
+                    "-shortest", str(clear)], check=True)
+    _, path = make_folder(tmp_path / "a", 180, [S(ONE, 0, 180), S(TWO, 0, 180)], replace(cfg, subscribe=clear))
+    p = Project(path)
+    subscribe = next(c for c in p.clips("V2") if c[2] == str(clear))
+    assert subscribe[0] == 10350
+    assert [p.prop(f, "kdenlive_id") for f in subscribe[3].findall("filter")] == []  # no green key, no shrinking
+    assert len(p.clips("A3")) == 1  # its sound is still there, at the subscribe volume

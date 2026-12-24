@@ -20,7 +20,7 @@ as `kdenlive-autocut`; call it by its full path.
 - **Settings:** shared defaults are in `config.toml` beside this file. The user's own go in
   `~/.config/kdenlive-autocut/config.toml`, with only what they change under the same `[section]` names. Never edit
   `config.toml` for one user's settings: an update of the skill replaces it.
-- **Overlays are off until set:** `icon` (a PNG) and `subscribe` (an MP4 on a green background) under `[paths]`.
+- **Overlays are off until set:** `icon` (a PNG) and `subscribe` (an MP4 on a green background, or a see-through full-frame .mov shown as it is) under `[paths]`.
   Ask the user once whether they have them; without them the project has no icon or subscribe animation.
 - **Transcription:** with `host` under `[asr]` set to `user@address` of a Linux PC with an NVIDIA GPU, it runs
   there; empty, it runs on this computer (much slower, and the first time it downloads several GB: ask first).
