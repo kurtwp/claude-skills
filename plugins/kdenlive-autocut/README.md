@@ -33,7 +33,7 @@ characters = "starter"                      # the simple set that comes with the
 # characters = "~/Pictures/my-characters"   # or your own folder
 ```
 
-A character rises in from the bottom edge for a few seconds, in the corner with less on screen: the presenter
+A character rises in from the bottom edge for a few seconds (the presenter 10, the helper 4), in the corner with less on screen: the presenter
 where a face cam would greet or guide, a small helper where you warn about a pitfall. Claude suggests the spots
 when it reviews the video and you can move or delete each one (yellow guides in Kdenlive). Each new video gets
 the next colour scheme. The presenter's mouth moves with your voice (the starter set can talk).

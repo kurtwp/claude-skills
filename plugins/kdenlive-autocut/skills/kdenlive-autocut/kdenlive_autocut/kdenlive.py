@@ -249,6 +249,7 @@ def _characters(folder, cfg, edl, pieces, total):
     chosen = choose_schemes(cfg.characters, work_dir(folder))
     by_name = {p["capture"].path.name: p["capture"] for p in pieces}
     out = []
+    starts = [f for c in placements if (f := timeline_frame(pieces, c["capture"], float(c["time"]), FPS)) is not None]
     for c in placements:
         at = timeline_frame(pieces, c["capture"], float(c["time"]), FPS)
         if at is None:
@@ -274,6 +275,9 @@ def _characters(folder, cfg, edl, pieces, total):
         height = cfg.helper_height if role == "helper" else cfg.presenter_height
         seconds = float(c.get("seconds") or (cfg.helper_seconds if role == "helper" else cfg.character_seconds))
         length = min(round(seconds * FPS), total - at)
+        later = [f for f in starts if f > at]
+        if later:  # make way for the next character, half a second before it comes
+            length = min(length, min(later) - at - FPS // 2)
         video = sources(by_name[c["capture"]])[0]
         side = c.get("side") or quiet_side(video, float(c["time"]), *rect(png, height, "left")[2:])
         label = f"Character: {c['who']}" + (f" ({c['note']})" if c.get("note") else "")
@@ -363,6 +367,11 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
             taken.append((at, at + length))
     placed_characters = []
     for at, length, picture, where, label in characters:
+        coming = [a for a, b, *_ in taken if at < a < at + length]
+        if coming:  # something comes up while it is showing: go half a second before, if 2 seconds are left
+            length = min(length, min(coming) - at - FPS // 2)
+            if length < 2 * FPS:
+                length = 0
         if length < FPS or any(at < b and at + length > a for a, b, *_ in taken):
             print(f"{label} at frame {at} left out: something else is showing there")
             continue

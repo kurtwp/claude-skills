@@ -153,7 +153,9 @@ Add these to the edit list after the review.
 
 When `characters` in the settings names a folder of character pictures, or is `"starter"` for the set that comes
 with the skill (see the comments in `config.toml` and the README), the
-project shows them over the video on the overlay track, each rising in from the bottom edge for a few seconds,
+project shows them over the video on the overlay track, each rising in from the bottom edge (the presenter for
+10 seconds, `character_seconds`, shortened to make way for the next character, a chapter card or the icon, and at
+the end of the video; the helper for 4),
 in the bottom corner with less on screen at that moment (so terminal text stays readable):
 
 - **presenter** (the user), **buddy** (e.g. a pet, always the same colours) or **presenter+buddy**: where a face

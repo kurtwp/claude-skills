@@ -1,6 +1,7 @@
 """Cartoon characters instead of a face cam: a presenter (with an optional buddy) and a helper for pitfalls."""
 import json
 import subprocess
+from pathlib import Path
 from dataclasses import replace
 
 import pytest
@@ -267,3 +268,54 @@ def test_the_starter_presenter_can_talk(tmp_path):
     for scheme in schemes(folder, "presenter"):
         for pose in ("wave", "idle", "point", "thumb"):
             assert talking_pictures(folder / f"presenter-{scheme}-{pose}.png")
+
+
+# --- how long the presenter stays ---
+
+def _with_placements(folder, placements):
+    edl = work_dir(folder) / "edl.json"
+    data = json.loads(edl.read_text())
+    data["characters"] = placements
+    edl.write_text(json.dumps(data))
+
+
+def _shown(path):
+    return [(at, n) for at, n, resource, _ in Project(path).clips("V2")
+            if any(w in Path(resource or "").name for w in ("presenter", "helper"))]
+
+
+def test_the_presenter_stays_ten_seconds_by_default(tmp_path, cfg, cast):
+    cfg = replace(cfg, characters=cast, chapter_cards=False)
+    folder, path = make_folder(tmp_path / "d", 20, [S(ONE, 0, 20, chapter="Intro")], cfg)
+    assert _shown(path) == [(0, 300)]
+
+
+def test_the_presenter_makes_way_for_the_next_character(tmp_path, cfg, cast):
+    from kdenlive_autocut.kdenlive import build
+    cfg = replace(cfg, characters=cast, chapter_cards=False)
+    folder = tmp_path / "w"
+    make_folder(folder, 20, [S(ONE, 0, 20)], replace(cfg, characters=None))
+    _with_placements(folder, [{"who": "presenter", "capture": ONE, "time": 0.0, "pose": "wave"},
+                              {"who": "helper", "capture": ONE, "time": 6.0, "pose": "up"}])
+    shown = _shown(build(folder, cfg))
+    assert shown[1] == (180, 120)       # the helper is still there, for its 4 seconds
+    assert shown[0][0] == 0 and shown[0][1] <= 180 - 15 and shown[0][1] >= 150   # the presenter goes just before
+
+
+def test_the_presenter_ends_with_the_video(tmp_path, cfg, cast):
+    from kdenlive_autocut.kdenlive import build
+    cfg = replace(cfg, characters=cast, chapter_cards=False)
+    folder = tmp_path / "e"
+    make_folder(folder, 20, [S(ONE, 0, 20)], replace(cfg, characters=None))
+    _with_placements(folder, [{"who": "presenter", "capture": ONE, "time": 14.0, "pose": "wave"}])
+    assert _shown(build(folder, cfg)) == [(420, 180)]
+
+
+def test_the_presenter_makes_way_for_a_chapter_card(tmp_path, cfg, cast):
+    from kdenlive_autocut.kdenlive import build
+    cfg = replace(cfg, characters=cast, chapter_cards=True)
+    folder = tmp_path / "cc"
+    make_folder(folder, 20, [S(ONE, 0, 12, chapter="Intro"), S(ONE, 12, 20, chapter="Next")], replace(cfg, characters=None))
+    _with_placements(folder, [{"who": "presenter", "capture": ONE, "time": 5.0, "pose": "wave"}])
+    shown = _shown(build(folder, cfg))
+    assert shown and shown[0][0] == 150 and 300 <= 150 + shown[0][1] <= 345  # shortened, not left out

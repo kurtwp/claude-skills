@@ -83,7 +83,8 @@ subscribe_green_variance = 0.15
 characters = ""
 presenter_height = 330        # pixels on the 1920x1080 picture (the buddy keeps its size next to the presenter)
 helper_height = 190
-character_seconds = 5.0       # how long the presenter stays each time
+character_seconds = 10.0      # how long the presenter (and buddy) stays each time; shorter if the next
+                              # character comes sooner or the video ends
 helper_seconds = 4.0
 helper_gap = 45.0             # the helper is suggested at most once in this many seconds
 helper_words = ["be careful", "watch out", "warning", "make sure", "don't forget", "common mistake", "gotcha",
