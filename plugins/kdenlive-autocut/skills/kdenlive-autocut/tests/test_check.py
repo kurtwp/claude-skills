@@ -61,7 +61,13 @@ def test_private_text_is_recognised(text, found):
 
 
 @pytest.mark.parametrize("text", ["ping 192.168.1.20", "Ubuntu 26.04.1 LTS", "ollama run llama3.1:8b",
-                                  "nvidia-smi 595.45.04", "http://localhost:11434"])
+                                  "nvidia-smi 595.45.04", "http://localhost:11434",
+                                  # Seen on a real render: prompts with nothing typed, and OCR misreads.
+                                  "kpas@192.168.1.20's password:\n\nWelcome to Ubuntu",
+                                  "[sudo: authenticate] Password: ==]", "password: ff",
+                                  "Mask: B55.255.255.0", "libwayland-cursor8.1.28.0-2_amd64.deb",
+                                  "OLLAMA_HOST=9.0.0.0:11434", "Connection to 192.169.1.20 closed",
+                                  "kpas@i92.168.1.20", "ssh 92.168.1.20"])
 def test_ordinary_screen_text_is_not_private(text):
     assert check.private_text(text) == []
 
@@ -101,3 +107,16 @@ def test_check_command_prints_the_report_and_fails_when_something_needs_fixing(t
     assert main(["check", str(video), "--no-ocr"]) == 1
     out = capsys.readouterr().out
     assert "Too quiet" in out and "Result:" in out
+
+
+def test_tesseract_runs_on_one_thread_each(monkeypatch):
+    # Frames are read in parallel; tesseract's own threads on top of that overload the CPU (40 s a frame instead of 1 s).
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(kw.get("env") or {})
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(check.subprocess, "run", fake_run)
+    check._ocr_frame("frame.png")
+    assert seen.get("OMP_THREAD_LIMIT") == "1"

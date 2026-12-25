@@ -122,11 +122,19 @@ def dull_voice(video, rate=48000):
 
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", re.I)
-IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
+IPV4 = re.compile(r"(?<![\w.-])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
 PHONE = re.compile(r"(?<![\w.:-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\w.-])")
-PASSWORD = re.compile(r"\b(?:password|passwd|passphrase|pwd)\s*[:=]\s*\S+", re.I)
+# The value must be on the same line: "password:" followed by the next line is a prompt with nothing typed.
+PASSWORD = re.compile(r"\b(?:password|passwd|passphrase|pwd)[ \t]*[:=][ \t]*(?=\S*[A-Za-z0-9]\S*[A-Za-z0-9])\S{4,}", re.I)
 SECRET = re.compile(r"(?:\b(?:api[_-]?key|secret|token|bearer)\b[^\n]{0,20}?[:= ]\s*|(?<![\w/])(?:sk|ghp|gho|xox[bp]|AKIA)[-_])"
                     r"([A-Za-z0-9_\-+/]{16,})", re.I)
+
+
+def _misread(address):
+    """True for what OCR makes of things that are not a public address: networks and masks (x.x.x.0, 255),
+    and a home address with a digit lost or changed (92.168.1.20, 192.169.1.20)."""
+    a, b, _, d = (int(n) for n in address.split("."))
+    return d in (0, 255) or 255 in (a, b) or b == 168 or (a == 192 and 160 <= b <= 169)
 
 
 def private_text(text):
@@ -137,7 +145,7 @@ def private_text(text):
             ip = ipaddress.ip_address(m)
         except ValueError:
             continue
-        if ip.is_global:
+        if ip.is_global and not _misread(m):
             found.append(("public IP address", m))
     found += [("phone number", m) for m in PHONE.findall(text)]
     found += [("password", m) for m in PASSWORD.findall(text)]
@@ -146,7 +154,9 @@ def private_text(text):
 
 
 def _ocr_frame(png):
-    return subprocess.run(["tesseract", str(png), "-", "--psm", "11"], capture_output=True, text=True).stdout
+    # One thread each: the frames already run in parallel, and tesseract's own threads on top overload the CPU.
+    env = dict(os.environ, OMP_THREAD_LIMIT="1")
+    return subprocess.run(["tesseract", str(png), "-", "--psm", "11"], capture_output=True, text=True, env=env).stdout
 
 
 def private_on_screen(video, every=OCR_EVERY):
