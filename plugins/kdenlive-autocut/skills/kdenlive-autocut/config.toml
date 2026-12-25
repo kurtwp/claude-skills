@@ -61,6 +61,20 @@ short_share = 0.25        # aim for this share of the full edit ...
 short_min = 240.0         # ... but no shorter than this
 caption_seconds = 6.0     # a command caption stays on screen at most this long
 
+[zoom]
+# Zoom in on the screen where something is typed (or a setting changes), then ease back out. Each zoom is a
+# Transform effect on the video clip with a purple guide, so it can be changed or deleted in Kdenlive.
+zoom = true
+zoom_min = 1.3            # how far in: at least ...
+zoom_max = 1.8            # ... at most (closer only if the text fits; no zoom if even zoom_min would cut it off)
+zoom_gap = 40.0           # seconds between zooms at least
+zoom_min_seconds = 3.0    # a zoom lasts at least ...
+zoom_max_seconds = 8.0    # ... and at most this long
+zoom_ease = 0.6           # seconds to ease in and out
+zoom_typing = 1.5         # one spot must keep changing this long to count as typing
+zoom_screen_max = 1.0     # average change of the whole screen above this is a page change, not typing
+zoom_words = ["look at", "you can see", "notice", "right here", "type", "enter", "run this", "this command", "this setting"]
+
 [overlays]
 chapter_cards = true       # a small numbered card at each chapter start (the edit list's "chapter_notes" add a fact)
 chapter_card_seconds = 4.0

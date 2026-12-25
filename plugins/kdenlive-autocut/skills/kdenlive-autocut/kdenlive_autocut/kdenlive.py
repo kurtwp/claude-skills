@@ -22,6 +22,7 @@ from .characters import picture as character_picture
 from .cuts import read_cover, read_edl, read_hook, read_notes, read_order
 from .media import CONVERTED, discover, probe, work_dir
 from .overlays import overlay_times
+from . import zoom
 from .transcribe import read_words
 from .types import Segment
 
@@ -31,6 +32,7 @@ FPS = 30
 TRACKS = {"A3": 0, "A2": 1, "A1": 2, "V1": 3, "V2": 4}
 AV, AUDIO, IMAGE = "0", "1", "2"  # kdenlive:clip_type
 CHAPTER_GUIDE, CAPTURE_GUIDE, CHARACTER_GUIDE, CHECK_GUIDE = 1, 2, 4, 8  # guide colours: blue, green, yellow, red
+ZOOM_GUIDE = 0  # purple
 
 
 def frames(timecode):
@@ -226,8 +228,9 @@ def build(folder, cfg, edl=None, out=None) -> Path:
     folder = Path(folder).absolute()
     pieces, guides, total, marks = layout(folder, edl)
     edl = Path(edl) if edl else work_dir(folder) / "edl.json"
+    zooms = zoom.plan(folder, cfg, pieces, FPS)
     return write_project(folder, cfg, pieces, guides, total, marks, Path(out) if out else project_path(folder),
-                         notes=read_notes(edl), characters=_characters(folder, cfg, edl, pieces, total))
+                         notes=read_notes(edl), characters=_characters(folder, cfg, edl, pieces, total), zooms=zooms)
 
 
 def _characters(folder, cfg, edl, pieces, total):
@@ -292,7 +295,7 @@ def _characters(folder, cfg, edl, pieces, total):
     return out
 
 
-def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), notes=None, characters=()) -> Path:
+def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), notes=None, characters=(), zooms=()) -> Path:
     """Save pieces as a project; captions are (frame, length, picture) shown over the video.
 
     A piece with a `zoom` (x, y, width of the part of the 1920x1080 picture to fill the screen with)
@@ -328,6 +331,14 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
             x, y, w = p["zoom"]
             s = 1920 / w
             _position(project, placed["V1"], (round(-x * s), round(-y * s), round(1920 * s), round(1080 * s)))
+        if p.get("zooms") and placed["V1"] is not None:
+            entry = placed["V1"]
+            keys = ";".join(zoom.keyframes(a, b, rect, round(cfg.zoom_ease * FPS), timecode) for a, b, rect in p["zooms"])
+            e = project.effect(entry, "qtblend", "qtblend", {
+                "rotate_center": "1", "compositing": "0", "distort": "0", "rect": keys,
+                "rotation": f"{timecode(0)}=0", "kdenlive:zoom": "1"})
+            e.set("in", entry.get("in"))
+            e.set("out", entry.get("out"))
         original = placed["A2"]
         picture = _leaf("V1", p["at"]) if original is None else _pair("A2", "V1", p["at"])
         if not p.get("silent"):
@@ -397,6 +408,7 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
     shown = [(pos, text, kind) for pos, (text, kind) in guides.items()]
     shown += [(pos, name, CHAPTER_GUIDE) for pos, name in marks["chapters"].items()]
     shown += [(pos, label, CHARACTER_GUIDE) for pos, label in placed_characters]
+    shown += [(pos, label, ZOOM_GUIDE) for pos, label in zooms]
     kept, used = [], set()
     for pos, text, kind in sorted(shown, key=lambda g: (g[0], g[2] != CHAPTER_GUIDE)):
         while pos in used:  # Kdenlive keeps one guide per frame: the chapter keeps it, the others move along
@@ -653,6 +665,7 @@ class _Project:
         if last is not None:
             e.set("out", timecode(last))
         entry.append(e)
+        return e
 
     def save(self, out, total, guides, groups):
         end = timecode(total - 1)

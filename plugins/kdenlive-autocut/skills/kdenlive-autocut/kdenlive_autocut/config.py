@@ -51,6 +51,17 @@ class Config:
     short_share: float
     short_min: float
     caption_seconds: float
+    # zoom
+    zoom: bool
+    zoom_min: float
+    zoom_max: float
+    zoom_gap: float
+    zoom_min_seconds: float
+    zoom_max_seconds: float
+    zoom_ease: float
+    zoom_typing: float
+    zoom_screen_max: float
+    zoom_words: list
     # overlays
     chapter_cards: bool
     chapter_card_seconds: float

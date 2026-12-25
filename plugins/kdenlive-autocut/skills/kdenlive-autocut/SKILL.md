@@ -1,6 +1,6 @@
 ---
 name: kdenlive-autocut
-description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, or write YouTube chapters, description and tags.
+description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, write YouTube chapters, description and tags, zoom in on typed commands, or check a rendered video before uploading it.
 ---
 
 # Kdenlive autocut
@@ -50,6 +50,7 @@ as `kdenlive-autocut`; call it by its full path.
 6. **Ask whether they want the YouTube text** (chapters, description, tags, titles), for the full
    version, the short one or both. Sometimes they only want the edit; then skip this. If yes, see
    "YouTube text" below.
+7. **After the user renders**, offer to check the render before upload: see "Before uploading" below.
 
 Never edit the .kdenlive file by hand. Change the edit list and build again. An existing project is moved into
 `.kdenlive_autocut/` with its date, but if the user has already worked on it in Kdenlive, ask before rebuilding:
@@ -145,9 +146,15 @@ Add these to the edit list after the review.
   with peaks under -1.5 dB. Nothing to do; it is made at build time.
 - **To try a different cut** without touching the user's project, copy the edit list and use
   `kdenlive-autocut build "<folder>" --edl <copy> --project <folder>/<name>.kdenlive`.
-- **Ideas to suggest, not do automatically:** zooming into the terminal where text is too small to read on a
-  phone, and graphics such as result charts or command cards made from real numbers in the video, placed as
-  covers. Ask the user before making any.
+- **Zoom:** `build` zooms in (1.3-1.8x) where something is typed or a setting changes, then eases back out:
+  a keyframed Transform effect on the video clip with a purple "Zoom" guide, at most once every 40 s, moments the
+  voice points at ("look at", "type") first. It is found from the screen: the biggest patch of change while the
+  rest stays still; spots that never stop moving (btop, nvtop, a clock) are left out, and a moment with two
+  things changing, or text too wide to keep in view, gets no zoom. It is not always right: tell the user to
+  check the purple guides and delete a zoom in Kdenlive (the clip's Transform effect) where it shows the wrong
+  spot. Settings in `[zoom]` of `config.toml` (`zoom = false` turns it off).
+- **Ideas to suggest, not do automatically:** graphics such as result charts or command cards made from real
+  numbers in the video, placed as covers. Ask the user before making any.
 
 ## Characters (instead of a face cam)
 
@@ -214,6 +221,21 @@ ums and silences inside each kept piece.
 3. **Build:** `kdenlive-autocut short "<folder>"`. Captions are made as see-through pictures in
    `.kdenlive_autocut/captions/`, and are left out where they would cover the icon or subscribe animation.
 4. To check it, render it (see "Good to know") and listen to every join.
+
+## Before uploading: check the render
+
+When the user has rendered the video, run `kdenlive-autocut check "<render>.mp4"` (add `--project` if the
+`.kdenlive` is not beside it with the same name; a leading `Ren-` is ignored). It prints FIX / CHECK / SKIPPED / OK
+lines with times, and `Result: ready to upload` or how many to fix. It checks:
+- loudness near YouTube's -14 LUFS and peaks under -1 dB;
+- silent stretches of 3 s or more; black picture, or picture frozen while nothing is heard (a missing or stuck clip);
+- a muffled voice (highs far under the mids, as when the voice was cleaned twice);
+- private text on screen (email addresses, public IP addresses, phone numbers, passwords, keys and tokens),
+  read from a frame every 2 s with `tesseract` if it is installed (else SKIPPED; ask the user before installing it);
+- with the project: missing files, guide or placeholder pictures left in (such as `end-screen-guides`), a render
+  shorter or longer than the project (rendered before the last change), the end screen's timing (5-20 s at the
+  very end, for YouTube's end screen) and whether the chapters fit YouTube's rules.
+Pass the result on in plain words. A FIX is worth fixing before upload; a CHECK is for the user to look at.
 
 ## YouTube text
 

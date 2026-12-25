@@ -1,4 +1,4 @@
-"""kdenlive-autocut run FOLDER | build FOLDER | report FOLDER | youtube FOLDER | step NAME FOLDER"""
+"""kdenlive-autocut run FOLDER | build FOLDER | report FOLDER | youtube FOLDER | step NAME FOLDER | check VIDEO"""
 import argparse
 import os
 import subprocess
@@ -162,10 +162,20 @@ def main(argv=None):
                            else "another keep-list than .kdenlive_autocut/short.json")
         if name == "short":
             p.add_argument("--plan", action="store_true", help="only show what the keep-list plays, to check it")
+    c = sub.add_parser("check", help="check a rendered video before uploading it")
+    c.add_argument("video", type=Path)
+    c.add_argument("--project", type=Path, help="its Kdenlive project, if not beside it with the same name")
+    c.add_argument("--no-ocr", action="store_true", help="do not read the screen for private text")
     s = sub.add_parser("step", help="redo one step for every recording")
     s.add_argument("name", choices=OUTPUTS)
     s.add_argument("folder", type=Path)
     a = ap.parse_args(argv)
+    if a.command == "check":
+        from .check import check_render, format_report
+        findings = check_render(a.video.expanduser().absolute(), load_config(),
+                                a.project and a.project.expanduser().absolute(), ocr=not a.no_ocr)
+        print(format_report(findings))
+        return 1 if any(f.status == "fix" for f in findings) else 0
     folder = a.folder.expanduser().absolute()
     try:
         cfg = load_config()

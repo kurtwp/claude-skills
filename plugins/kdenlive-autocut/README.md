@@ -12,11 +12,13 @@ You say "edit the videos in ~/Videos/ollama-test", and Claude:
 3. proposes the cuts: ums, long pauses, repeated takes and failed attempts are cut, and terminal waits
    (installs, downloads) are sped up instead, so nothing that happens on screen is lost;
 4. reviews that list with you, adds chapters, and builds `<folder>-edit.kdenlive` with red markers at the
-   places worth a look;
+   places worth a look, zooming in gently where you type a command or change a setting (purple markers);
 5. if you want: a short version (about a quarter of the length, with on-screen commands), a numbered card at
    each chapter, your channel icon and a subscribe animation every 5 minutes, and YouTube chapters, titles,
    description and tags;
-6. if you want: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
+6. after you render: checks the video before you upload it (loudness, silent gaps, black or stuck picture,
+   a muffled voice, private text on screen, missing files, guide pictures left in, end screen, chapters);
+7. if you want: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
    pet, and a helper that pops up when you warn about a pitfall), in a new colour scheme for each video.
 
 Your recordings are never changed. Everything it makes goes in a `.kdenlive_autocut/` folder beside them, which
