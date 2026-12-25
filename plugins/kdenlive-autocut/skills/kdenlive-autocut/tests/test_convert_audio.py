@@ -123,3 +123,17 @@ def test_voice_is_as_long_as_the_recording(tmp_path, cfg):
     src.unlink()
     (cap,) = discover(tmp_path)
     assert abs(len(read_wav(extract_voice(cap, cfg))) / 48000 - 6) < 0.05
+
+
+def test_clean_voice_skips_noise_reduction_on_already_clean_sound(tmp_path, cfg):
+    """A finished render, or a mic that OBS already cleaned, has true silence between words.
+    Noise reduction there only dulls the voice (heard as hollow), so it is left out; hum or hiss keeps it."""
+    from kdenlive_autocut.audio import voice_chain_for
+    t = np.arange(48000 * 6) / 48000
+    speech = 0.3 * np.sin(2 * np.pi * 180 * t) * (np.sin(2 * np.pi * 0.5 * t) > 0)   # words with silence between
+    clean, noisy = tmp_path / "clean-voice-raw.wav", tmp_path / "noisy-voice-raw.wav"
+    write_wav(clean, speech)
+    write_wav(noisy, speech + 0.01 * np.random.default_rng(1).standard_normal(len(t)))
+    assert "afftdn" not in voice_chain_for(clean, cfg) and "bandreject" not in voice_chain_for(clean, cfg)
+    assert voice_chain_for(clean, cfg).startswith("highpass")
+    assert voice_chain_for(noisy, cfg) == cfg.voice_chain

@@ -24,6 +24,8 @@ vaapi_device = "/dev/dri/renderD128"
 
 [audio]
 voice_chain = "highpass=f=80,bandreject=f=60:t=h:w=4,bandreject=f=120:t=h:w=4,bandreject=f=180:t=h:w=4,bandreject=f=240:t=h:w=4,afftdn=nr=12:nf=-40,alimiter=limit=0.95:level=disabled"
+                          # the hum notches and noise reduction are skipped when the sound is already clean
+                          # (true silence between words: a finished render, or a mic OBS cleaned); doing them twice sounds hollow
 voice_range_db = 25.0    # sound within this many dB of normal speech level counts as voice
 phantom_range_db = 39.0  # "words" fainter than this were invented by the transcriber (measured: -40 and below)
 target_lufs = -14.0      # the voice the project plays is brought to this loudness: YouTube's level

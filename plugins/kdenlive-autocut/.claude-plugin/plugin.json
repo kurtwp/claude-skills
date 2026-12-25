@@ -1,6 +1,6 @@
 {
   "name": "kdenlive-autocut",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Turn a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters, a short version and YouTube text.",
   "author": {
     "name": "kurtwp",

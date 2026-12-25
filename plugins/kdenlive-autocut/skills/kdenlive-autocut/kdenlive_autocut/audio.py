@@ -42,11 +42,24 @@ def extract_voice(cap, cfg):
                            "-t", cap.duration, *WAV])
 
 
+ALREADY_CLEAN_DB = -70.0   # quietest tenth of the sound under this: true silence between words, no noise to take out
+
+
+def voice_chain_for(raw, cfg):
+    """The cleanup for this recording. When it is already clean (a finished render, or a microphone that OBS cleaned),
+    hum notches and noise reduction would only take more of the voice with them, which sounds hollow: they are left out."""
+    db = loudness(raw)
+    if not len(db) or np.percentile(db, 10) >= ALREADY_CLEAN_DB:
+        return cfg.voice_chain
+    keep = [f for f in cfg.voice_chain.split(",") if not f.startswith(("afftdn", "anlmdn", "arnndn", "bandreject"))]
+    return ",".join(keep)
+
+
 def clean_voice(raw, cfg):
     out = raw.with_name(raw.name.replace("-voice-raw", "-voice-clean"))
     if is_fresh(out, raw):
         return out
-    return ffmpeg_to(out, ["-i", raw, "-af", cfg.voice_chain, *WAV])
+    return ffmpeg_to(out, ["-i", raw, "-af", voice_chain_for(raw, cfg), *WAV])
 
 
 def integrated_loudness(wav) -> float:
