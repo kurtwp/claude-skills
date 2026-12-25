@@ -1,6 +1,6 @@
 ---
 name: kdenlive-autocut
-description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, write YouTube chapters, description and tags, zoom in on typed commands, or check a rendered video before uploading it.
+description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, write YouTube chapters, description and tags, zoom in on typed commands, check a rendered video before uploading it, write captions (.srt), put together an upload pack (title, description, chapters, tags, captions, thumbnails), or make vertical Shorts.
 ---
 
 # Kdenlive autocut
@@ -50,7 +50,8 @@ as `kdenlive-autocut`; call it by its full path.
 6. **Ask whether they want the YouTube text** (chapters, description, tags, titles), for the full
    version, the short one or both. Sometimes they only want the edit; then skip this. If yes, see
    "YouTube text" below.
-7. **After the user renders**, offer to check the render before upload: see "Before uploading" below.
+7. **After the user renders**, make the upload pack (it checks the render too): see "Before uploading" and
+   "Upload pack" below. Then ask whether they want vertical Shorts: see "Vertical Shorts".
 
 Never edit the .kdenlive file by hand. Change the edit list and build again. An existing project is moved into
 `.kdenlive_autocut/` with its date, but if the user has already worked on it in Kdenlive, ask before rebuilding:
@@ -236,6 +237,52 @@ lines with times, and `Result: ready to upload` or how many to fix. It checks:
   shorter or longer than the project (rendered before the last change), the end screen's timing (5-20 s at the
   very end, for YouTube's end screen) and whether the chapters fit YouTube's rules.
 Pass the result on in plain words. A FIX is worth fixing before upload; a CHECK is for the user to look at.
+
+## Captions
+
+`kdenlive-autocut captions "<render>.mp4"` writes `<render>.srt` from what is said in the finished video (transcribed
+on the GPU server like the recordings; the words are kept in `.kdenlive_autocut/render/`, so a second run is quick).
+Ums, breaths and stutters are left out, lines are at most 42 characters, two lines a caption. Names are spelled as
+in `names` in the settings, also when heard as several words ("nvidia smi" -> nvidia-smi) or slightly wrong
+("Olama" -> Ollama); `[captions.sounds_like]` maps what the transcriber writes to what it should say. Read the
+captions once: when a product, person or command keeps coming out wrong, add it to the user's own settings
+(`~/.config/kdenlive-autocut/config.toml`, `[captions] names` and `[captions.sounds_like]`, which add to the
+skill's lists) and run it again. Captions are made in the pack anyway, so this command alone is rarely needed.
+
+## Upload pack
+
+`kdenlive-autocut pack "<render>.mp4"` (add `--project`, `--text <their youtube text.md>`, and
+`--thumb "TOP LINE|BOTTOM LINE"`) makes `<name>-upload/` beside the render:
+- `video.mp4` (a link to the render), `captions.srt`, `said.txt` (what is said, with times);
+- `youtube.md`: the user's own text if given (or the last pack's), with the chapters renewed from the project's
+  blue guides; else a template;
+- `thumbnail-1/2/3.jpg` (1280x720) and `thumbnails.jpg` to compare: real frames with much detail, spread over the
+  video, none under the end screen or an overlay or a button that pops up in a corner, a little darker, with the
+  top line big and white and the bottom line yellow;
+- `check.txt` (the before-upload check, below) and `UPLOAD.txt` (what goes where in YouTube Studio).
+
+Then fill in `youtube.md` where it is empty: three titles (under 70 characters, a concrete result or number
+first), the description and 10-15 tags, from `said.txt` and what is on screen, as in "YouTube text". Choose the
+thumbnail text yourself (2-5 words a line, the result or the surprise, not the title repeated) and run `pack` again
+with `--thumb` if the first is weak. Look at `thumbnails.jpg` before showing it. Pass on what `check.txt` says.
+Screen recordings make busy thumbnails: say so, and offer a photo of the hardware or a chart from the video instead
+when there is one.
+
+The end screen: with `end_screen` set in the settings (a 5-20 s clip, never a version with guide boxes), `build`
+puts it at the very end of the project, with its sound. A pack for a project that does not end with one says so.
+
+## Vertical Shorts
+
+`kdenlive-autocut vertical "<render>.mp4"` proposes the strongest moments (30-59 s each, at most
+`vertical_count`) in `<name>-shorts/shorts.json` and renders `short-1.mp4` ... at 1080x1920: the part of the screen
+that holds text or a chart in the middle (a 1080 square at full size when it fits, else smaller), the title on top,
+the words in big letters two or three at a time, and a last card "Full video on my channel".
+- First run it with `--plan`, then **edit shorts.json**: the proposals score result words ("faster", "percent", a
+  number) and steady talk; read what is said in each and move start and end to whole sentences, so a Short starts
+  with the claim or question and ends on the answer. Write a title of at most 6 words that makes people stay
+  (a result or a question). `crop` is [x, y, width, height] of the 1920x1080 picture, or null for the middle 4:3.
+- Then run it without `--plan`: an existing shorts.json is used as it is. Look at a frame of each before showing
+  them, and say which moment you would post first.
 
 ## YouTube text
 

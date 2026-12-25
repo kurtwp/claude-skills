@@ -15,6 +15,7 @@ class Config:
     # paths
     icon: Path | None       # None: no channel icon
     subscribe: Path | None  # None: no subscribe animation
+    end_screen: Path | None  # None: no end screen clip
     # video
     width: int
     height: int
@@ -83,6 +84,23 @@ class Config:
     helper_seconds: float
     helper_gap: float
     helper_words: list
+    # captions
+    names: list
+    sounds_like: dict
+    fillers: list
+    caption_chars: int
+    caption_lines: int
+    caption_max_seconds: float
+    # upload pack
+    font: str
+    thumbnails: int
+    # vertical shorts
+    vertical_count: int
+    vertical_min: float
+    vertical_max: float
+    vertical_words: list
+    vertical_end_text: str
+    vertical_end_seconds: float
 
 
 def load_config(path=None, local=...) -> Config:
@@ -96,10 +114,15 @@ def load_config(path=None, local=...) -> Config:
         unknown = sorted(set(mine) - set(flat))
         if unknown:
             raise ValueError(f"{local}: unknown setting {', '.join(unknown)} (see {source} for the names)")
+        # your own names add to the skill's list, so an update of the skill still brings its new ones
+        if "names" in mine:
+            mine["names"] = flat["names"] + [n for n in mine["names"] if n not in flat["names"]]
+        if "sounds_like" in mine:
+            mine["sounds_like"] = {**flat["sounds_like"], **mine["sounds_like"]}
         flat.update(mine)
     if flat["characters"] == "starter":  # the simple set that comes with the skill
         flat["characters"] = str(STARTER)
-    for key in ("icon", "subscribe", "characters"):
+    for key in ("icon", "subscribe", "end_screen", "characters"):
         flat[key] = Path(flat[key]).expanduser() if flat[key] else None
     if flat["characters"] and not flat["characters"].is_dir():
         raise ValueError(f"the characters folder {flat['characters']} does not exist (set characters to a folder of "

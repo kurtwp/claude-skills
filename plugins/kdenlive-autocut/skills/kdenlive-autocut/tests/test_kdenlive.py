@@ -303,3 +303,19 @@ def test_a_see_through_subscribe_animation_plays_as_it_is(tmp_path, cfg):
     assert subscribe[0] == 10350
     assert [p.prop(f, "kdenlive_id") for f in subscribe[3].findall("filter")] == []  # no green key, no shrinking
     assert len(p.clips("A3")) == 1  # its sound is still there, at the subscribe volume
+
+
+def test_the_end_screen_goes_at_the_very_end(tmp_path, cfg):
+    end = tmp_path / "end.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=1920x1080:r=30:d=15",
+                    "-f", "lavfi", "-i", "sine=f=300:d=15", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    "-shortest", str(end)], check=True)
+    segments = [S(ONE, 0, 12), S(TWO, 0, 12)]
+    _, path = make_folder(tmp_path / "a", 12, segments, replace(cfg, end_screen=end))
+    p = Project(path)
+    at, n, resource, _ = p.clips("V1")[-1]
+    assert resource == str(end) and at == 24 * 30 and n == 15 * 30
+    assert p.clips("A3")[-1][:3] == (at, n, str(end))  # its sound plays too
+    assert p.clips("V1")[-2][2] != str(end)
+    _, again = make_folder(tmp_path / "b", 12, segments, cfg)  # none set: none added
+    assert all(c[2] != str(end) for c in Project(again).clips("V1"))

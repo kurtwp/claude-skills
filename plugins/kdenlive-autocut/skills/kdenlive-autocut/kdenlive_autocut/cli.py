@@ -1,4 +1,5 @@
-"""kdenlive-autocut run FOLDER | build FOLDER | report FOLDER | youtube FOLDER | step NAME FOLDER | check VIDEO"""
+"""kdenlive-autocut run FOLDER | build FOLDER | report FOLDER | youtube FOLDER | step NAME FOLDER |
+check VIDEO | captions VIDEO | pack VIDEO | vertical VIDEO"""
 import argparse
 import os
 import subprocess
@@ -140,6 +141,40 @@ def youtube(folder, project=None, edl=None, keep=None, cfg=None):
         print(f"WARNING: {problem}")
 
 
+def _render_command(a):
+    """captions, pack and vertical: they work on a finished video."""
+    video = a.video.expanduser().absolute()
+    project = a.project.expanduser().absolute() if getattr(a, "project", None) else None
+    try:
+        if not video.exists():
+            raise ValueError(f"{video} does not exist")
+        cfg = load_config()
+        if a.command == "captions":
+            from .captions import write_captions
+            out = a.out.expanduser().absolute() if a.out else video.with_suffix(".srt")
+            found = write_captions(video, cfg, out)
+            print(f"Captions: {out} ({len(found)} captions)")
+        elif a.command == "pack":
+            from .pack import make_pack
+            thumbs = tuple((a.thumb.split("|") + [""])[:2]) if a.thumb else None
+            folder, notes, times, report = make_pack(video, cfg, project, a.text and a.text.expanduser().absolute(),
+                                                     a.title, thumbs, ocr=not a.no_ocr)
+            print(f"Upload pack: {folder}\nThumbnails from " + ", ".join(mmss(t) for t in times) + "\n")
+            print(report)
+            for note in notes:
+                print(f"NOTE: {note}")
+        else:
+            from .vertical import make_shorts, plan_text
+            folder, items = make_shorts(video, cfg, project, plan_only=a.plan)
+            print(f"Shorts: {folder}\n{plan_text(items)}")
+            if not items:
+                print("No moment long enough was found; write shorts.json yourself.")
+    except (ValueError, subprocess.CalledProcessError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kdenlive-autocut", description="Turn screen recordings into a Kdenlive project.")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -166,6 +201,20 @@ def main(argv=None):
     c.add_argument("video", type=Path)
     c.add_argument("--project", type=Path, help="its Kdenlive project, if not beside it with the same name")
     c.add_argument("--no-ocr", action="store_true", help="do not read the screen for private text")
+    k = sub.add_parser("captions", help="write a .srt of what is said in a rendered video, beside it")
+    k.add_argument("video", type=Path)
+    k.add_argument("--out", type=Path, help="another file than <video>.srt")
+    u = sub.add_parser("pack", help="put everything for the YouTube upload of a rendered video in one folder")
+    u.add_argument("video", type=Path)
+    u.add_argument("--project", type=Path, help="its Kdenlive project, if not beside it with the same name")
+    u.add_argument("--text", type=Path, help="your YouTube text (titles, description, tags) to start from")
+    u.add_argument("--title", help="the title the thumbnail text is made from")
+    u.add_argument("--thumb", help='the thumbnail text, as "TOP LINE|BOTTOM LINE"')
+    u.add_argument("--no-ocr", action="store_true", help="do not read the screen for private text in the check")
+    v = sub.add_parser("vertical", help="make vertical Shorts from a rendered video's strongest moments")
+    v.add_argument("video", type=Path)
+    v.add_argument("--project", type=Path, help="its Kdenlive project, if not beside it with the same name")
+    v.add_argument("--plan", action="store_true", help="only propose the moments (shorts.json), render nothing")
     s = sub.add_parser("step", help="redo one step for every recording")
     s.add_argument("name", choices=OUTPUTS)
     s.add_argument("folder", type=Path)
@@ -176,6 +225,8 @@ def main(argv=None):
                                 a.project and a.project.expanduser().absolute(), ocr=not a.no_ocr)
         print(format_report(findings))
         return 1 if any(f.status == "fix" for f in findings) else 0
+    if a.command in ("captions", "pack", "vertical"):
+        return _render_command(a)
     folder = a.folder.expanduser().absolute()
     try:
         cfg = load_config()

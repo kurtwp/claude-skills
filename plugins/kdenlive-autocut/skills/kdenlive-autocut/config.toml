@@ -15,6 +15,7 @@
 icon = ""                 # your channel icon (PNG); empty: no icon
 subscribe = ""            # a subscribe animation with sound: on a green background (MP4), or see-through
                           # (a .mov with transparency, the size of the picture: shown as it is); empty: none
+end_screen = ""           # a 5-20 s clip put at the very end, for YouTube's end screen (MP4); empty: none
 
 [video]
 width = 1920
@@ -107,3 +108,49 @@ helper_seconds = 4.0
 helper_gap = 45.0             # the helper is suggested at most once in this many seconds
 helper_words = ["be careful", "watch out", "warning", "make sure", "don't forget", "common mistake", "gotcha",
                 "doesn't work", "won't work", "error", "problem", "issue"]
+
+[captions]
+# The .srt captions made from the finished video. Names are written as here, also when heard as several words
+# ("nvidia smi") or slightly wrong ("Olama"). Names and sounds_like in ~/.config/kdenlive-autocut/config.toml
+# are added to these.
+names = ["Ubuntu", "Linux", "Debian", "Fedora", "Windows", "macOS", "sudo", "apt", "systemd", "SSH", "Docker",
+         "Kubernetes", "Proxmox", "TrueNAS", "GitHub", "Git", "Python", "JavaScript", "Node.js", "VS Code",
+         "NVIDIA", "nvidia-smi", "CUDA", "AMD", "Intel", "Ollama", "Open WebUI", "Kdenlive", "OBS", "YouTube",
+         "Wi-Fi", "Ethernet", "BIOS", "USB", "NVMe", "SSD", "GPU", "CPU", "RAM", "VRAM", "LLM", "API", "GUI",
+         "localhost", "curl", "btop", "htop", "nvtop"]
+fillers = ["um", "uh", "erm", "er", "ah", "hmm", "mm", "mhm"]
+caption_chars = 42        # characters a line at most (YouTube and players read 32-42 well)
+caption_lines = 2
+caption_max_seconds = 6.0
+
+[captions.sounds_like]
+# what the transcriber writes = what the captions should say
+"windows eleven" = "Windows 11"
+"windows ten" = "Windows 10"
+"olama" = "Ollama"
+"o llama" = "Ollama"
+"you buntu" = "Ubuntu"
+"git hub" = "GitHub"
+"see you da" = "CUDA"
+"c uda" = "CUDA"
+"ubentu" = "Ubuntu"
+"jithub" = "GitHub"
+"b top" = "btop"
+"gooey" = "GUI"
+"pseudo" = "sudo"
+
+[upload]
+# The ready-to-upload pack (kdenlive-autocut pack): thumbnails from real frames with big text.
+font = "Ubuntu"           # a font name fontconfig knows (fc-list); bold is used
+thumbnails = 3
+
+[vertical]
+# Vertical Shorts (kdenlive-autocut vertical): strong moments of the finished video, 1080x1920, big captions.
+vertical_count = 3
+vertical_min = 30.0       # seconds
+vertical_max = 59.0       # YouTube Shorts must be under 60 s
+vertical_words = ["faster", "slower", "fastest", "percent", "%", "finally", "wow", "works", "the result",
+                  "winner", "surprised", "better", "worse", "the difference", "compared", "versus", "than",
+                  "here's why", "the trick", "the secret", "tokens per second", "seconds"]
+vertical_end_text = "Full video on my channel"
+vertical_end_seconds = 2.5

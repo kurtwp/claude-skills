@@ -401,6 +401,15 @@ def write_project(folder, cfg, pieces, guides, total, marks, out, captions=(), n
         else:
             project.place("V2", picture, IMAGE, at, 0, end - at)
 
+    if cfg.end_screen:  # after everything else, so nothing is placed over it
+        lengths = project.source(cfg.end_screen, AV)["lengths"]
+        length = min(lengths["video"], lengths.get("audio", lengths["video"]))
+        project.place("V1", cfg.end_screen, AV, total, 0, length)
+        if "audio" in lengths:
+            project.place("A3", cfg.end_screen, AV, total, 0, length)
+            groups.append(_pair("A3", "V1", total))
+        total += length
+
     out = Path(out).absolute()
     if out.exists():  # it may hold the user's own edits
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(out.stat().st_mtime))

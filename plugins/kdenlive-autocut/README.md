@@ -16,9 +16,13 @@ You say "edit the videos in ~/Videos/ollama-test", and Claude:
 5. if you want: a short version (about a quarter of the length, with on-screen commands), a numbered card at
    each chapter, your channel icon and a subscribe animation every 5 minutes, and YouTube chapters, titles,
    description and tags;
-6. after you render: checks the video before you upload it (loudness, silent gaps, black or stuck picture,
-   a muffled voice, private text on screen, missing files, guide pictures left in, end screen, chapters);
-7. if you want: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
+6. after you render: an upload pack in one folder (captions .srt with names spelled right, title options,
+   description, chapters, tags, three thumbnails from real frames, what goes where in YouTube Studio) and a
+   check of the video (loudness, silent gaps, black or stuck picture, a muffled voice, private text on screen,
+   missing files, guide pictures left in, end screen, chapters); your end screen clip goes at the very end;
+7. if you want: vertical Shorts of the two or three strongest moments, framed for phones with big captions,
+   ending on a card that sends viewers to the full video;
+8. if you want: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
    pet, and a helper that pops up when you warn about a pitfall), in a new colour scheme for each video.
 
 Your recordings are never changed. Everything it makes goes in a `.kdenlive_autocut/` folder beside them, which
@@ -82,6 +86,13 @@ comment on each, are in [config.toml](skills/kdenlive-autocut/config.toml). For 
 icon = "~/Videos/channel/icon.png"           # your channel icon; leave out for none
 subscribe = "~/Videos/channel/subscribe.mp4" # a subscribe animation on a green (#60FB02) background
                                               # or a see-through .mov (with transparency), shown full frame as it is
+end_screen = "~/Videos/channel/end-screen.mp4" # 5-20 s at the very end, for YouTube's end screen
+
+[captions]
+names = ["Proxmox", "Home Assistant"]        # spelled like this in the captions (added to the skill's list)
+
+[captions.sounds_like]
+"prox mox" = "Proxmox"                       # what the transcriber writes = what the captions should say
 
 [asr]
 host = "me@192.168.1.50"                     # the GPU PC; leave out to transcribe on this computer
@@ -128,7 +139,8 @@ and on the GPU PC: `ssh me@192.168.1.50 'MODEL=openai/whisper-large-v3 bash kden
   ```
   (`claude plugin list` shows where the plugin is installed.)
 
-Commands: `run`, `review`, `build`, `report`, `short`, `youtube` and `step`; `kdenlive-autocut --help` lists them.
+Commands: `run`, `review`, `build`, `report`, `short`, `youtube` and `step` for a folder of recordings; `check`,
+`captions`, `pack` and `vertical` for a rendered video. `kdenlive-autocut --help` lists them.
 
 ## Tests
 

@@ -168,3 +168,15 @@ def test_lean_can_be_the_default_in_the_config(folder, capsys, monkeypatch):
     cli.main(["run", str(folder)])
     out = capsys.readouterr().out
     assert "Total: 0:06" in out and f"1. {NAME}: 0:06 ->" not in out  # no per-recording detail
+
+
+def test_captions_command_writes_a_srt_beside_the_video(tmp_path, monkeypatch, capsys):
+    from kdenlive_autocut import captions
+    from kdenlive_autocut.cli import main
+    from kdenlive_autocut.types import Word
+    video = tmp_path / "Ren-x.mp4"
+    video.write_bytes(b"")
+    monkeypatch.setattr(captions, "render_words", lambda *a, **k: [Word("hello", 1, 1.5), Word("there.", 1.6, 2)])
+    assert main(["captions", str(video)]) == 0
+    assert "hello there." in (tmp_path / "Ren-x.srt").read_text()
+    assert main(["pack", str(tmp_path / "missing.mp4")]) == 1
