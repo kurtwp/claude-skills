@@ -63,11 +63,11 @@ def test_private_text_is_recognised(text, found):
 @pytest.mark.parametrize("text", ["ping 192.168.1.20", "Ubuntu 26.04.1 LTS", "ollama run llama3.1:8b",
                                   "nvidia-smi 595.45.04", "http://localhost:11434",
                                   # Seen on a real render: prompts with nothing typed, and OCR misreads.
-                                  "kpas@192.168.1.20's password:\n\nWelcome to Ubuntu",
+                                  "user@192.168.1.20's password:\n\nWelcome to Ubuntu",
                                   "[sudo: authenticate] Password: ==]", "password: ff",
                                   "Mask: B55.255.255.0", "libwayland-cursor8.1.28.0-2_amd64.deb",
                                   "OLLAMA_HOST=9.0.0.0:11434", "Connection to 192.169.1.20 closed",
-                                  "kpas@i92.168.1.20", "ssh 92.168.1.20"])
+                                  "user@i92.168.1.20", "ssh 92.168.1.20"])
 def test_ordinary_screen_text_is_not_private(text):
     assert check.private_text(text) == []
 
