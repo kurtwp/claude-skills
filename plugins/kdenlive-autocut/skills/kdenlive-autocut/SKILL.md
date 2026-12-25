@@ -244,7 +244,19 @@ Only when the user says yes (step 6). After they have finished their changes in 
   acodec=aac ab=192k real_time=-8`. With the Flatpak of Kdenlive, run it as
   `flatpak run --filesystem=host --command=melt org.kde.kdenlive ...` and write the output under the home folder.
   Measure loudness on the stereo file, not a mono copy (a mono copy reads 3 dB quieter).
-- **Breaths** between phrases are turned down 20 dB, sniffs further, in the voice the project plays (`breath_db` in `config.toml`,
+- **The voice is cleaned once, gently** (`voice_chain` in `config.toml`): rumble and hum filtered, noise reduced,
+  loud and soft phrases evened out a little, then brought to YouTube's loudness. When the sound already has true
+  silence between words (a mic OBS cleaned, or a finished render) the hum notches and noise reduction are skipped:
+  doing them twice takes the voice with them and sounds hollow. Tone (less boom, more clarity) depends on the mic,
+  so it belongs in the user's own `voice_chain`, for example `equalizer=f=250:t=q:w=1:g=-4,equalizer=f=3500:t=q:w=1:g=4,highshelf=f=7500:g=3`
+  after the noise reduction.
+- **A finished render edited again** (a review of a video this skill already made): its sound was cleaned and
+  levelled once already. When its `.kdenlive` project is beside it (a link to the render counts) and the raw voice
+  of every recording is still in that project's work folder, `run` rebuilds the voice from the raw recordings with
+  `melt`, lines it up with the render and cleans it once ("voice ... rebuilt from the original recordings" is
+  printed). If a raw voice is gone, melt is missing, or the project was changed after rendering, it says so and
+  uses the render's own sound: tell the user it may sound duller.
+- **Breaths** between phrases are softened by 10 dB, with smooth fades, sniffs further, in the voice the project plays (`breath_db` in `config.toml`,
   0 leaves them alone); `build` prints how many. Timing is not changed. They are found by their sound: a hiss
   well under the voice, mostly 0.5-4 kHz, at least 0.18 s, with quiet on one side, so an "s" inside a word is
   left alone. Sniffs are caught too: a hiss of 0.16-0.6 s with quiet just before and after it, however loud,

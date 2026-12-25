@@ -7,7 +7,7 @@ talking over a terminal, an installer, a browser or an app while they work.
 
 You say "edit the videos in ~/Videos/ollama-test", and Claude:
 
-1. converts the recordings to 1080p at 30 fps and cleans up the voice (hum, noise, breaths and sniffs between phrases, YouTube loudness);
+1. converts the recordings to 1080p at 30 fps and cleans up the voice once, gently (hum, noise, even levels, breaths softened and sniffs between phrases, YouTube loudness; a finished render edited again gets its voice rebuilt from the original recordings);
 2. transcribes them word by word, keeping the ums, on a GPU machine on your network or on this computer;
 3. proposes the cuts: ums, long pauses, repeated takes and failed attempts are cut, and terminal waits
    (installs, downloads) are sped up instead, so nothing that happens on screen is lost;

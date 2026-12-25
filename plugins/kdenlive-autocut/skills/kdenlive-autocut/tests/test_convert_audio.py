@@ -137,3 +137,23 @@ def test_clean_voice_skips_noise_reduction_on_already_clean_sound(tmp_path, cfg)
     assert "afftdn" not in voice_chain_for(clean, cfg) and "bandreject" not in voice_chain_for(clean, cfg)
     assert voice_chain_for(clean, cfg).startswith("highpass")
     assert voice_chain_for(noisy, cfg) == cfg.voice_chain
+
+
+def test_clean_voice_evens_out_loud_and_soft_words(tmp_path, cfg):
+    """Gentle levelling: a phrase spoken much louder than the next comes out closer to it (smoother to listen to)."""
+    t = np.arange(48000 * 8) / 48000
+    loud = (t > 1) & (t < 3.5)
+    soft = (t > 4.5) & (t < 7)
+    x = np.sin(2 * np.pi * 220 * t) * (0.5 * loud + 0.06 * soft) + 0.002 * np.random.default_rng(2).standard_normal(len(t))
+    raw = tmp_path / "level-voice-raw.wav"
+    write_wav(raw, x)
+    y = read_wav(clean_voice(raw, cfg))
+    rms = lambda v, m: 20 * np.log10(np.sqrt((v[m] ** 2).mean()))
+    assert (rms(x, loud) - rms(x, soft)) - (rms(y, loud) - rms(y, soft)) >= 4
+
+
+def test_breaths_are_softened_not_cut_and_fade_smoothly():
+    from kdenlive_autocut import audio
+    assert audio.BREATH_FADE >= 0.05
+    from kdenlive_autocut.config import load_config
+    assert -12 <= load_config(local=None).breath_db <= -8

@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from . import revoice
 from .media import ffmpeg_to, is_fresh, work_dir
 from .types import Word
 
@@ -28,13 +29,15 @@ BREATH_SIDE = 6.0          # dB: on at least one side a breath meets something t
 SNIFF_SHORTEST, SNIFF_LONGEST = 0.16, 0.6  # seconds
 SNIFF_ALONE = 15.0         # dB quieter on both sides, within 0.1 s
 SNIFF_LEAVES = 35.0        # a sniff is turned down to at least this many dB under the voice
-BREATH_FADE = 0.03         # seconds over which a breath is turned down, so no click is heard
+BREATH_FADE = 0.06         # seconds over which a breath is turned down: smooth, no click and no hole
 
 
 def extract_voice(cap, cfg):
     """The microphone track: stream 1 when OBS recorded two, otherwise the only one."""
     out = work_dir(cap.path.parent) / f"{cap.path.stem}-voice-raw.wav"
     if is_fresh(out, cap.path):
+        return out
+    if revoice.rebuild(cap, out, out.parent):  # a finished render: its voice comes from the original recordings
         return out
     stream = 1 if cap.audio_streams >= 2 else 0
     # silence where the track starts late or ends early, so the voice stays level with the picture
@@ -110,11 +113,13 @@ def _turn_down(wav, spans):
     for start, end, db in spans:
         low = 10 ** (db / 20)
         a, b = int(start * rate), min(int(end * rate), len(x))
-        fade = min(int(BREATH_FADE * rate), (b - a) // 2)
-        gain[a:b] = low
-        if fade:
-            ramp = np.linspace(1, low, fade)
-            gain[a:a + fade], gain[b - fade:b] = ramp, ramp[::-1]
+        half = min(int(BREATH_FADE * rate) // 2, (b - a) // 2)   # each fade is centred on the edge of the span
+        gain[a:b] = np.minimum(gain[a:b], low)
+        if half:
+            ramp = np.linspace(1, low, 2 * half)
+            i, j = max(a - half, 0), min(b + half, len(x))
+            gain[i:a + half] = np.minimum(gain[i:a + half], ramp[2 * half - (a + half - i):])
+            gain[b - half:j] = np.minimum(gain[b - half:j], ramp[::-1][:j - (b - half)])
     with wave.open(str(wav), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
