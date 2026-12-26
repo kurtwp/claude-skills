@@ -13,16 +13,15 @@ You say "edit the videos in ~/Videos/ollama-test", and Claude:
    (installs, downloads) are sped up instead, so nothing that happens on screen is lost;
 4. reviews that list with you, adds chapters, and builds `<folder>-edit.kdenlive` with red markers at the
    places worth a look, zooming in gently where you type a command or change a setting (purple markers);
-5. if you want: a short version (about a quarter of the length, with on-screen commands), a numbered card at
-   each chapter, your channel icon and a subscribe animation every 5 minutes, and YouTube chapters, titles,
-   description and tags;
-6. after you render: an upload pack in one folder (captions .srt with names spelled right, title options,
+5. a numbered card at each chapter and, if you set them up, your channel icon and a subscribe animation every
+   5 minutes; if you ask for it, a short version too (about a quarter of the length, with on-screen commands);
+6. after you render, with the upload pack or the full package: an upload pack in one folder (captions .srt with names spelled right, title options,
    description, chapters, tags, three thumbnails from real frames, what goes where in YouTube Studio) and a
    check of the video (loudness, silent gaps, black or stuck picture, a muffled voice, private text on screen,
    missing files, guide pictures left in, end screen, chapters); your end screen clip goes at the very end;
-7. if you want: vertical Shorts of the two or three strongest moments, framed for phones with big captions,
+7. with the full package: vertical Shorts of the two or three strongest moments, framed for phones with big captions,
    ending on a card that sends viewers to the full video;
-8. if you want: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
+8. if you switch them on: cartoon characters instead of a face cam (a starter set comes with it, or your own: you, a
    pet, and a helper that pops up when you warn about a pitfall), in a new colour scheme for each video.
 
 Your recordings are never changed. Everything it makes goes in a `.kdenlive_autocut/` folder beside them, which
@@ -30,7 +29,7 @@ the project plays from.
 
 ## Characters instead of a face cam (optional)
 
-Off unless you switch it on; editing works the same without it. Put this in your own settings file,
+Off unless you switch it on (and "no characters in this video" turns them off for one video); editing works the same without it. Put this in your own settings file,
 `~/.config/kdenlive-autocut/config.toml`:
 
 ```toml
@@ -139,6 +138,16 @@ and on the GPU PC: `ssh me@192.168.1.50 'MODEL=openai/whisper-large-v3 bash kden
   "just edit the videos in ~/Videos/my-project", "edit ~/Videos/my-project with the upload pack",
   "edit ~/Videos/my-project, full YouTube package with a short version".
 - "Edit ~/Videos/my-project lean": the same with fewer checks and short reports, which uses fewer tokens.
+- For a video you have already rendered (any time, whatever you chose at the start):
+  - "Check ~/Videos/my-project/final.mp4 before I upload it": loudness, gaps, a stuck picture, private text on
+    screen, the end screen and the chapters;
+  - "Make the upload pack for ~/Videos/my-project/final.mp4": captions, titles, description, chapters, tags,
+    thumbnails and the check, in one folder;
+  - "Make Shorts from ~/Videos/my-project/final.mp4": Claude proposes the moments, then renders them;
+  - "Make captions for ~/Videos/my-project/final.mp4": only the .srt file.
+- Characters: switch them on once in your settings (below). Claude then places them in every edit and tells you
+  where; while reviewing you can say "put the helper where I warn about the firewall", "fewer characters" or
+  "no characters in this video".
 - The slow part uses no tokens at all if you run it yourself in a terminal, then ask Claude to review and build:
   ```bash
   ~/.claude/plugins/.../skills/kdenlive-autocut/kdenlive-autocut run ~/Videos/my-project

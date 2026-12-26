@@ -319,3 +319,11 @@ def test_the_presenter_makes_way_for_a_chapter_card(tmp_path, cfg, cast):
     _with_placements(folder, [{"who": "presenter", "capture": ONE, "time": 5.0, "pose": "wave"}])
     shown = _shown(build(folder, cfg))
     assert shown and shown[0][0] == 150 and 300 <= 150 + shown[0][1] <= 345  # shortened, not left out
+
+
+def test_an_empty_character_list_means_none_and_is_not_refilled(tmp_path):
+    edl = tmp_path / "edl.json"
+    edl.write_text(json.dumps({"segments": [], "characters": []}))
+    assert read_characters(edl) == []
+    edl.write_text(json.dumps({"segments": []}))
+    assert read_characters(edl) is None

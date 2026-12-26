@@ -4,7 +4,7 @@ Skills for [Claude Code](https://code.claude.com), shared as a plugin marketplac
 
 | Plugin | What it does |
 |---|---|
-| [kdenlive-autocut](plugins/kdenlive-autocut) | Turns a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters and chapter cards, a short version, and YouTube chapters, description and tags. |
+| [kdenlive-autocut](plugins/kdenlive-autocut) | Turns a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, gentle zoom on typed commands, chapters and chapter cards, optional cartoon characters instead of a face cam, and an optional short version. After you render: a check before uploading, captions with names spelled right, an upload pack (titles, description, chapters, tags, thumbnails) and vertical Shorts. It asks once how far to go: just edit, edit and upload pack, or the full YouTube package. |
 
 ## Install
 

@@ -213,7 +213,8 @@ transcript around each one and keep a helper only where the user really warns ab
 or "the issue of the magazine"); add one where a pitfall is explained without those words; keep the presenter
 to a few spots that matter (the start, a big step, the end), not every chapter. Then build again. Each
 placement gets a yellow guide so the user can find and delete it in Kdenlive. A placement in a cut part, or
-where the icon, a chapter card or a caption is showing, is left out and said.
+where the icon, a chapter card or a caption is showing, is left out and said. If the user wants none in this
+video, set `"characters": []` (an empty list is kept; it is not filled with suggestions again).
 
 ## Short version
 
