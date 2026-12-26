@@ -32,6 +32,35 @@ as `kdenlive-autocut`; call it by its full path.
   ```
   It needs passwordless SSH (a key) and installs only inside `~/kdenlive-autocut-asr/` on that PC, without sudo.
 
+## What to make: ask once
+
+Before anything else, know how far to go. If the request already says (for example "just edit", "only the
+Kdenlive project", "with an upload pack", "everything", "with Shorts", "full YouTube package"), do not ask.
+Otherwise ask **one** question, with these three choices, and remember the answer for the whole video:
+
+1. **Just edit:** the cleaned-up Kdenlive project, and nothing else. Uses the fewest tokens.
+2. **Edit and upload pack:** after the user renders, captions, titles, description, chapters, tags and
+   thumbnails in one folder, and the check of the render.
+3. **Full YouTube package:** all of that, plus vertical Shorts of the strongest moments.
+
+Say in the same question that a **short version** (a second, quarter-length cut) can be added to any of them, and
+make one only when the user asks for it. Ask nothing else up front: no separate questions later about the YouTube
+text, the upload pack or Shorts. What each choice means in the steps:
+
+| | Just edit | Edit and upload pack | Full YouTube package |
+|---|---|---|---|
+| Edit, chapters, icon, subscribe spot, zoom, end screen | yes | yes | yes |
+| Hook at the start | no | offer one if a strong moment exists | offer one if a strong moment exists |
+| Upload pack after the render (step 6) | no | yes | yes |
+| Vertical Shorts (step 7) | no | no | yes |
+
+A hook changes the edit, so it is still offered with its times and why, and added only on a yes; offer it in the
+same message as the build report, not as a question of its own. With "just edit", end the final report with one
+line saying the upload pack and Shorts can still be made from the render later, without asking. If the user
+changes their mind later ("make the pack after all"), just do it.
+
+Lean mode ("lean", "keep it cheap", below) is separate: it can go with any choice.
+
 ## Steps
 
 1. **Check the GPU server** if one is set: `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> true`. If it does not
@@ -43,15 +72,14 @@ as `kdenlive-autocut`; call it by its full path.
    - Check the order and the "skipped" list. Finished videos and converted copies are skipped on purpose.
      If something the user wants was skipped, ask before renaming or moving anything.
 3. **Review the edit list** (below). Edit `.kdenlive_autocut/edl.json` directly. Then **shape it for viewers**
-   (below): chapters, the subscribe spot, and a hook if the user wants one.
-4. **Build** with `kdenlive-autocut build "<folder>"`. Give the user the project path and the report it prints.
-5. **Ask whether they want a short version** as well (about a quarter of the length, with command
-   captions). If yes, see "Short version" below.
-6. **Ask whether they want the YouTube text** (chapters, description, tags, titles), for the full
-   version, the short one or both. Sometimes they only want the edit; then skip this. If yes, see
-   "YouTube text" below.
-7. **After the user renders**, make the upload pack (it checks the render too): see "Before uploading" and
-   "Upload pack" below. Then ask whether they want vertical Shorts: see "Vertical Shorts".
+   (below): chapters, the subscribe spot, and, unless the choice was "just edit", a hook to offer.
+4. **Build** with `kdenlive-autocut build "<folder>"`. Give the user the project path and the report it prints,
+   and ask them to render when they are happy with it (unless the choice was "just edit").
+5. **Short version**, only if the user asked for one: see "Short version" below.
+6. **After the user renders** (edit and upload pack, or full package): make the upload pack, which checks the
+   render too: see "Before uploading" and "Upload pack" below. It holds the YouTube text, so the separate
+   "YouTube text" step is only for when the user asks for it before rendering, or for the short version.
+7. **Vertical Shorts** (full package only): see "Vertical Shorts" below, right after the pack.
 
 Never edit the .kdenlive file by hand. Change the edit list and build again. An existing project is moved into
 `.kdenlive_autocut/` with its date, but if the user has already worked on it in Kdenlive, ask before rebuilding:
@@ -67,7 +95,7 @@ Use it when the user asks for it ("edit <folder> lean", "keep it cheap") or `lea
 - No contact sheets, frame checks, preview renders or listening back unless the user asks, or something is
   flagged that only a look can settle.
 - Final report: about 5 lines (project path, length, chapters, what to check).
-- Still ask before making the short version or the YouTube text.
+- Make only what the choice in "What to make" covers; a short version only when asked.
 
 The user can also run the slow part themselves, which uses no tokens: `kdenlive-autocut run "<folder>"` in a terminal.
 
@@ -138,7 +166,7 @@ Add these to the edit list after the review.
   at the bottom left for `chapter_card_seconds`, in the full and short versions; none for the hook or where the
   chapter starts on a cover picture. Add one short, real fact per chapter in the edit list:
   `"chapter_notes": {"<chapter name>": "<command, part or number shown in the video>"}`. Never invent one.
-- **Hook (ask first):** look for 10 to 20 s that make people want to stay: a surprising result, a
+- **Hook (offer it; none with "just edit"):** look for 10 to 20 s that make people want to stay: a surprising result, a
   failure, "the big one". Tell the user the times and why, and add it only if they say yes, as a list beside
   `segments`: `"hook": [{"capture": "...", "start": 1650.2, "end": 1661.0, "chapter": "Windows wins?!"}]`.
   It plays once at the very start; the video then follows from its beginning. Give it a chapter name so the
@@ -286,7 +314,8 @@ the words in big letters two or three at a time, and a last card "Full video on 
 
 ## YouTube text
 
-Only when the user says yes (step 6). After they have finished their changes in Kdenlive is best.
+The upload pack fills this in after the render. Run it on its own only when the user asks for the text before
+rendering, or for the short version. After they have finished their changes in Kdenlive is best.
 
 1. `kdenlive-autocut youtube "<folder>"` (add `--project` and `--edl` for another cut; for the short version
    `--project "<folder>/<folder>-short.kdenlive" --keep "<folder>/.kdenlive_autocut/short.json"`). It reads the blue

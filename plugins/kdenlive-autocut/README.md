@@ -130,8 +130,14 @@ and on the GPU PC: `ssh me@192.168.1.50 'MODEL=openai/whisper-large-v3 bash kden
 
 ## Using it
 
-- "Edit the videos in ~/Videos/my-project": the whole process, with Claude asking before the short version
-  and the YouTube text.
+- "Edit the videos in ~/Videos/my-project": Claude first asks one question, how far to go:
+  - **Just edit:** the cleaned-up Kdenlive project only (fewest tokens);
+  - **Edit and upload pack:** after you render, captions, titles, description, chapters, tags and thumbnails;
+  - **Full YouTube package:** all of that plus vertical Shorts.
+
+  A short version can be added to any of them. Say it in the request and Claude skips the question:
+  "just edit the videos in ~/Videos/my-project", "edit ~/Videos/my-project with the upload pack",
+  "edit ~/Videos/my-project, full YouTube package with a short version".
 - "Edit ~/Videos/my-project lean": the same with fewer checks and short reports, which uses fewer tokens.
 - The slow part uses no tokens at all if you run it yourself in a terminal, then ask Claude to review and build:
   ```bash
