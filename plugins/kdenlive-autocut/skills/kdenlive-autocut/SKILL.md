@@ -1,6 +1,6 @@
 ---
 name: kdenlive-autocut
-description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, write YouTube chapters, description and tags, zoom in on typed commands, check a rendered video before uploading it, write captions (.srt), put together an upload pack (title, description, chapters, tags, captions, thumbnails), or make vertical Shorts.
+description: Edit screen recordings (screencasts from OBS or SimpleScreenRecorder) of a technical tutorial, demo or how-to video (software, IT, servers, networking, coding) into a Kdenlive project. Use when the user asks to edit, cut, clean up or assemble a screen-recorded or YouTube video from a folder of captures, or to remove ums, dead air or repeated takes, speed up terminal waits, add a channel icon and subscribe animation, add chapters or a cold-open hook, make a short version, write YouTube chapters, description and tags, zoom in on typed commands, check a rendered video before uploading it, write captions (.srt), put together an upload pack (title, description, chapters, tags, captions, thumbnails), make vertical Shorts, or make a video that has no screen recording, from photos, pictures, prompts and a narration script.
 ---
 
 # Kdenlive autocut
@@ -31,6 +31,12 @@ as `kdenlive-autocut`; call it by its full path.
   ssh user@gpu-pc 'bash kdenlive-autocut-asr/setup.sh'
   ```
   It needs passwordless SSH (a key) and installs only inside `~/kdenlive-autocut-asr/` on that PC, without sudo.
+
+## No recording, only photos, prompts and a script
+
+When the video is told with pictures and narration instead of a captured screen, read
+[references/story.md](references/story.md) and follow it instead of the steps below: `kdenlive-autocut story
+new|script|look|build "<folder>"`. The checks, captions, upload pack and Shorts below work on its render too.
 
 ## What to make: ask once
 

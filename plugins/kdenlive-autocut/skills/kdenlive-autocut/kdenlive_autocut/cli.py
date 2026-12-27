@@ -1,5 +1,5 @@
 """kdenlive-autocut run FOLDER | build FOLDER | report FOLDER | youtube FOLDER | step NAME FOLDER |
-check VIDEO | captions VIDEO | pack VIDEO | vertical VIDEO"""
+check VIDEO | captions VIDEO | pack VIDEO | vertical VIDEO | story new|script|look|build FOLDER"""
 import argparse
 import os
 import subprocess
@@ -175,6 +175,27 @@ def _render_command(a):
     return 0
 
 
+def _story(a, cfg):
+    from . import story
+    folder = a.folder.expanduser().absolute()
+    if a.action == "new":
+        print("Made:\n" + "\n".join(f"  {p}" for p in story.new_story(folder)))
+        return
+    if a.action == "script":
+        pdf, script, seconds = story.write_script(folder, cfg)
+        print(f"To read aloud: {pdf}\nScript: {script}\nAbout {mmss(seconds)}")
+        return
+    if a.action == "look":
+        sheets, problems = story.look(folder, cfg, a.times)
+        print("Pictures:\n" + "\n".join(f"  {p}" for p in sheets))
+        print("\n".join(f"PROBLEM: {p}" for p in problems) or "Nothing is cut off or outside the picture.")
+        return
+    project, film, missing = story.build_story(folder, cfg, a.voice, not a.no_video)
+    print(f"Project: {project}" + (f"\nVideo to watch: {film}" if film else ""))
+    for scene, _, text in missing:
+        print(f"CHECK (red guide), scene {scene}: {text}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kdenlive-autocut", description="Turn screen recordings into a Kdenlive project.")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -215,6 +236,13 @@ def main(argv=None):
     v.add_argument("video", type=Path)
     v.add_argument("--project", type=Path, help="its Kdenlive project, if not beside it with the same name")
     v.add_argument("--plan", action="store_true", help="only propose the moments (shorts.json), render nothing")
+    t = sub.add_parser("story", help="make a video from a script, photos and prompts instead of a recording")
+    t.add_argument("action", choices=("new", "script", "look", "build"),
+                   help="new: files to start from; script: the narration to print; look: pictures to check; build: the project")
+    t.add_argument("folder", type=Path)
+    t.add_argument("times", nargs="*", help="look: only these moments, as SCENE:SECONDS (the first scene is 0)")
+    t.add_argument("--voice", help="build: a recording of the narration, to use in place of the computer voice")
+    t.add_argument("--no-video", action="store_true", help="build: only the Kdenlive project, no .mp4 to watch")
     s = sub.add_parser("step", help="redo one step for every recording")
     s.add_argument("name", choices=OUTPUTS)
     s.add_argument("folder", type=Path)
@@ -230,6 +258,9 @@ def main(argv=None):
     folder = a.folder.expanduser().absolute()
     try:
         cfg = load_config()
+        if a.command == "story":
+            _story(a, cfg)
+            return 0
         lean = getattr(a, "lean", False) or cfg.lean
         if a.command == "run":
             run(folder, cfg, lean)

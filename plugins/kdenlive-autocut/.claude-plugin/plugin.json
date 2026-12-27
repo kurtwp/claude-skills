@@ -1,7 +1,7 @@
 {
   "name": "kdenlive-autocut",
-  "version": "1.6.0",
-  "description": "Turn a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters, a short version, YouTube text, captions, an upload pack with thumbnails, and vertical Shorts.",
+  "version": "1.7.0",
+  "description": "Turn a folder of screen recordings into a ready-to-review Kdenlive project: ums, dead air and repeated takes cut, terminal waits sped up, chapters, a short version, YouTube text, captions, an upload pack with thumbnails, and vertical Shorts. Or make a video without a recording, from photos, prompts and a script.",
   "author": {
     "name": "kurtwp",
     "url": "https://github.com/kurtwp"

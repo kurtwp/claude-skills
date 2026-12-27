@@ -27,6 +27,21 @@ You say "edit the videos in ~/Videos/ollama-test", and Claude:
 Your recordings are never changed. Everything it makes goes in a `.kdenlive_autocut/` folder beside them, which
 the project plays from.
 
+## A video without a screen recording
+
+Have photos, the prompts you typed and something to say, but no recording? Say "make a video from the photos in
+~/Pictures/my-project", and Claude:
+
+1. writes the script with you, and a large-print PDF to read aloud;
+2. draws the scenes: your photos with a slow zoom, prompts that type themselves out, tables, charts, and the
+   characters below, talking along;
+3. builds a Kdenlive project and a video to watch, read by a computer voice, so you can judge it before recording;
+4. swaps in your own voice from one recording: it finds each sentence (the last take, if you said it twice),
+   takes out ums and long pauses, and moves the pictures to your timing. Sentences it is not sure about get a red marker.
+
+After a change only the scenes that changed are drawn again. This needs Google Chrome or Chromium, Node.js 22 or
+newer, and an internet connection for the fonts.
+
 ## Characters instead of a face cam (optional)
 
 Off unless you switch it on (and "no characters in this video" turns them off for one video); editing works the same without it. Put this in your own settings file,
@@ -154,8 +169,8 @@ and on the GPU PC: `ssh me@192.168.1.50 'MODEL=openai/whisper-large-v3 bash kden
   ```
   (`claude plugin list` shows where the plugin is installed.)
 
-Commands: `run`, `review`, `build`, `report`, `short`, `youtube` and `step` for a folder of recordings; `check`,
-`captions`, `pack` and `vertical` for a rendered video. `kdenlive-autocut --help` lists them.
+Commands: `run`, `review`, `build`, `report`, `short`, `youtube` and `step` for a folder of recordings; `story` for a
+video without one; `check`, `captions`, `pack` and `vertical` for a rendered video. `kdenlive-autocut --help` lists them.
 
 ## Tests
 

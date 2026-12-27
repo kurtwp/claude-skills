@@ -101,6 +101,10 @@ class Config:
     vertical_words: list
     vertical_end_text: str
     vertical_end_seconds: float
+    # story
+    cast: Path | None        # None: the characters folder's pictures
+    browser: str             # empty: the first of Chrome and Chromium that is installed
+    story_workers: int       # 0: half the processor's cores, at most 8
 
 
 def load_config(path=None, local=...) -> Config:
@@ -122,7 +126,7 @@ def load_config(path=None, local=...) -> Config:
         flat.update(mine)
     if flat["characters"] == "starter":  # the simple set that comes with the skill
         flat["characters"] = str(STARTER)
-    for key in ("icon", "subscribe", "end_screen", "characters"):
+    for key in ("icon", "subscribe", "end_screen", "characters", "cast"):
         flat[key] = Path(flat[key]).expanduser() if flat[key] else None
     if flat["characters"] and not flat["characters"].is_dir():
         raise ValueError(f"the characters folder {flat['characters']} does not exist (set characters to a folder of "

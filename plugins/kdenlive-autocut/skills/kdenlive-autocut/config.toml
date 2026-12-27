@@ -154,3 +154,9 @@ vertical_words = ["faster", "slower", "fastest", "percent", "%", "finally", "wow
                   "here's why", "the trick", "the secret", "tokens per second", "seconds"]
 vertical_end_text = "Full video on my channel"
 vertical_end_seconds = 2.5
+
+[story]
+# A video from a script, photos and prompts (kdenlive-autocut story).
+cast = ""                 # a cast.js that draws your own characters (see references/story.md); empty: the pictures in `characters`
+browser = ""              # Chrome or Chromium, which draws the scenes; empty: the one that is installed
+story_workers = 0         # browsers side by side; 0: half the processor's cores, at most 8
